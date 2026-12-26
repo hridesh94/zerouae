@@ -35,6 +35,8 @@ if(page==='public'){
    if(error)throw new Error(error.code==='23505'?'An application with this email is already under review.':error.message);
    apply.innerHTML='<h3 class="font-display text-lg font-semibold">Application sent</h3><p class="text-sm text-slate-600">We review each one. You will get an email if you are approved.</p>'}
   catch(err){say(err.message);btn.disabled=false;btn.textContent='Submit application'}};
+ // one sign-in screen: every "Sign in" goes straight to it instead of opening a second form first
+ document.querySelectorAll('[onclick*="signInModal"]').forEach(el=>{el.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();location.href='members-area.html'}});
  db.auth.getSession().then(async({data:{session}})=>{
   if(!session)return;
   const{data:a}=await db.rpc('my_access');if(!a?.member)return;
