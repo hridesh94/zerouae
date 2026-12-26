@@ -44,3 +44,8 @@ button[class*="rounded"],a[class*="rounded"][class*="border"],a[class*="rounded"
 .gate button.gate-link:hover{background:transparent;text-decoration:underline}
 .gate button.gate-link:disabled{color:#94a3b8;text-decoration:none}
 .gate a.gate-apply{color:#205180;font-weight:600;text-decoration:underline}
+/* sign-in on narrow phones */
+.gate form,.gate .gate-step{grid-template-columns:minmax(0,1fr)}
+.gate input{width:100%;min-width:0;box-sizing:border-box}
+.gate .code-input::placeholder{letter-spacing:normal;font-weight:400;font-size:15px}
+.gate p{overflow-wrap:anywhere}

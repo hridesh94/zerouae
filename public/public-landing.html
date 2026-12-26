@@ -458,7 +458,12 @@
             <select class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"><option>WhatsApp group</option><option>Member referral</option><option>Instagram</option><option>Club gathering</option></select>
           </div>
         </div>
-        <div><label class="block text-xs font-medium text-slate-700">LinkedIn URL *</label><input type="url" required placeholder="https://linkedin.com/in/..." class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label for="apLinkedin" class="block text-xs font-medium text-slate-700">LinkedIn profile *</label><input id="apLinkedin" type="text" required placeholder="linkedin.com/in/your-name" autocomplete="url" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label for="apRole" class="block text-xs font-medium text-slate-700">Job title *</label><input id="apRole" type="text" maxlength="100" required class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label for="apCompany" class="block text-xs font-medium text-slate-700">Company *</label><input id="apCompany" type="text" maxlength="100" required class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label for="apBio" class="block text-xs font-medium text-slate-700">About you (optional)</label><textarea id="apBio" rows="3" maxlength="600" class="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm"></textarea></div>
+        <div><label for="apPhoto" class="block text-xs font-medium text-slate-700">Profile photo (optional)</label><input id="apPhoto" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm" /></div>
+        <p id="apStatus" role="status" class="text-sm text-red-700"></p>
         <div><label class="block text-xs font-medium text-slate-700">Referred by (optional)</label><input type="text" placeholder="Existing member name" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
         <div class="flex justify-end pt-3"><button type="submit" class="h-10 cursor-pointer rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">Submit application</button></div>
       </form>

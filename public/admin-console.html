@@ -202,7 +202,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
           <div>
             <div class="font-display text-base font-semibold text-[#0E1A2B]">${a.name}</div>
-            <div class="mt-0.5 text-xs text-slate-500"><span class="mr-4">${a.email}</span><span class="mr-4">${a.mobile}</span><span>${a.heardFrom?"Heard via "+a.heardFrom:""}</span></div>
+            <div class="mt-0.5 text-xs text-slate-500">${a.photo?`<img src="${a.photo}" alt="" class="mb-2 size-14 rounded-full object-cover">`:''}<span class="mr-4">${[a.role,a.company].filter(Boolean).join(', ')}</span>${a.bio?`<span class="mb-1 block">${a.bio}</span>`:''}${a.linkedin?`<a class="mr-4 underline" href="${a.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`:''}<span class="mr-4">${a.email}</span><span class="mr-4">${a.mobile}</span><span>${a.heardFrom?"Heard via "+a.heardFrom:""}</span></div>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" onclick="decideApp('${a.id}','declined')" class="h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-600 hover:bg-slate-50">Decline</button>

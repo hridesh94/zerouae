@@ -20,7 +20,29 @@ if(page==='public'){
   }
   f.reset();closeModal(modal);alert(msg)}};
  const q=(f,s)=>f.querySelector(s)?.value.trim()||null;
- send('#formApply','registerModal','join_requests',(v,f)=>({name:v[0],email:(q(f,'[type=email]')||'').toLowerCase(),mobile:q(f,'[type=tel]'),linkedin:q(f,'[type=url]'),referred_by:f.querySelectorAll('[type=text]')[1]?.value||null,heard_from:q(f,'select')}),'Thank you. Your application has been sent.');
+ const apply=document.getElementById('formApply');
+ if(apply)apply.onsubmit=async e=>{e.preventDefault();
+  const $=id=>document.getElementById(id),val=id=>$(id).value.trim(),say=t=>$('apStatus').textContent=t,btn=apply.querySelector('[type=submit]');
+  let link=val('apLinkedin');if(!/^https?:\/\//i.test(link))link='https://'+link;link=link.replace(/^http:/i,'https:');
+  if(!/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[^\s/]+/i.test(link))return say('Enter your LinkedIn profile link, like linkedin.com/in/your-name.');
+  if(!apply.reportValidity())return;
+  btn.disabled=true;btn.textContent='Sending…';say('');
+  try{let photo=null;const file=$('apPhoto').files[0];
+   if(file){const bmp=await createImageBitmap(file),side=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=320;
+    c.getContext('2d').drawImage(bmp,(bmp.width-side)/2,(bmp.height-side)/2,side,side,0,0,320,320);photo=c.toDataURL('image/jpeg',.8)}
+   const texts=apply.querySelectorAll('input[type=text]');
+   const{error}=await db.from('join_requests').insert({name:apply.querySelector('input[type=text]').value.trim(),email:apply.querySelector('[type=email]').value.trim(),mobile:apply.querySelector('[type=tel]').value.trim(),heard_from:apply.querySelector('select').value,linkedin:link,role:val('apRole'),company:val('apCompany'),bio:val('apBio'),photo,referred_by:texts[texts.length-1].value.trim()||null});
+   if(error)throw new Error(error.code==='23505'?'An application with this email is already under review.':error.message);
+   apply.innerHTML='<h3 class="font-display text-lg font-semibold">Application sent</h3><p class="text-sm text-slate-600">We review each one. You will get an email if you are approved.</p>'}
+  catch(err){say(err.message);btn.disabled=false;btn.textContent='Submit application'}};
+ db.auth.getSession().then(async({data:{session}})=>{
+  if(!session)return;
+  const{data:a}=await db.rpc('my_access');if(!a?.member)return;
+  const go=(el,url)=>{el.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();location.href=url}};
+  document.querySelectorAll('[onclick*="signInModal"]').forEach(el=>{go(el,'members-area.html');el.textContent='Open members area'});
+  document.querySelectorAll('[onclick*="registerModal"]').forEach(el=>el.style.display='none');
+  document.querySelectorAll('header [onclick*="directory"],header [onclick*="perks"]').forEach(el=>go(el,'members-area.html'));
+ });
  send('form[onsubmit*="partnerModal"]','partnerModal','partner_enquiries',v=>({name:v[0],venue:v[1],email:v[2],details:v.slice(3).join(', ')}),'Thank you. Your enquiry has been sent.');
  const inv=document.getElementById('formInvite');if(inv)inv.onsubmit=e=>{e.preventDefault();alert('Invite codes are not active yet. Please use the application form.')};
  document.querySelectorAll('#formSignIn, form[onsubmit*="6-digit"]').forEach(f=>f.onsubmit=e=>{

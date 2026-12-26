@@ -1,0 +1,4 @@
+reviews:
+  path_instructions:
+    - path: "public/**"
+      instructions: "Static site on Supabase. Flag unescaped user data in innerHTML and anything that trusts the browser for access control."
