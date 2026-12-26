@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>0% Club — Great venues, great people, zero pressure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700&family=Merriweather:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Merriweather', 'Georgia', 'serif'],
+            sans: ['Lato', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Lato', system-ui, sans-serif; background: #F6F8FA; color: #0E1A2B; }
+    .font-display { font-family: 'Merriweather', Georgia, serif; }
+    @keyframes zpc-marquee {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+    .zpc-marquee-track { animation: zpc-marquee 72s linear infinite; }
+    .zpc-marquee-track:hover { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) { .zpc-marquee-track { animation: none; } }
+  </style>
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="min-h-screen bg-[#F6F8FA] text-[#0E1A2B] antialiased">
+
+  <!-- ==================== TOP NAVIGATION ==================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <!-- Brand Logo -->
+      <button type="button" onclick="showTab('landing')" class="flex shrink-0 cursor-pointer items-center gap-2.5 text-left">
+        <img src="assets/palm-icon.png" alt="0% Club palm" class="size-9 rounded-full object-cover" />
+        <img src="assets/wordmark-navy.png" alt="0% Club" class="h-5 w-auto object-contain" />
+      </button>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+        <button type="button" data-nav="landing" onclick="showTab('landing')" class="nav-btn h-16 whitespace-nowrap shrink-0 border-b-2 px-3 text-sm font-medium transition">The club</button>
+        <button type="button" data-nav="directory" onclick="showTab('directory')" class="nav-btn h-16 whitespace-nowrap shrink-0 border-b-2 px-3 text-sm font-medium transition">Members Area</button>
+        <button type="button" data-nav="perks" onclick="showTab('perks')" class="nav-btn h-16 whitespace-nowrap shrink-0 border-b-2 px-3 text-sm font-medium transition">Perks</button>
+        <button type="button" data-nav="shop" onclick="showTab('shop')" class="nav-btn inline-flex h-16 whitespace-nowrap shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium transition">
+          Shop <span class="text-[11px] font-normal text-slate-400">Soon</span>
+        </button>
+        <button type="button" onclick="openModal('partnerModal')" class="h-16 whitespace-nowrap shrink-0 border-b-2 border-transparent px-3 text-sm font-medium text-slate-600 transition hover:text-[#0E1A2B]">Partner with us</button>
+      </nav>
+
+      <!-- Desktop Auth Actions -->
+      <div class="flex shrink-0 items-center gap-2.5">
+        <button type="button" onclick="openModal('signInModal')" class="hidden h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-[#0E1A2B] transition hover:border-slate-300 hover:bg-slate-50 lg:inline-flex">
+          Sign in
+        </button>
+        <button type="button" onclick="openModal('registerModal')" class="hidden h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg bg-[#205180] px-4 text-sm font-medium text-white transition hover:bg-[#183F65] lg:inline-flex">
+          Register interest
+        </button>
+        <button type="button" onclick="toggleMobileMenu()" aria-label="Toggle menu" class="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 lg:hidden">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="hidden border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
+      <div class="flex flex-col gap-1">
+        <button type="button" onclick="showTab('landing'); toggleMobileMenu()" class="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">The club</button>
+        <button type="button" onclick="showTab('directory'); toggleMobileMenu()" class="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">Members Area</button>
+        <button type="button" onclick="showTab('perks'); toggleMobileMenu()" class="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">Perks</button>
+        <button type="button" onclick="showTab('shop'); toggleMobileMenu()" class="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">Shop (Coming soon)</button>
+        <button type="button" onclick="openModal('partnerModal'); toggleMobileMenu()" class="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">Partner with us</button>
+      </div>
+      <div class="mt-4 grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-4">
+        <button type="button" onclick="openModal('signInModal'); toggleMobileMenu()" class="h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-[#0E1A2B]">Member sign-in</button>
+        <button type="button" onclick="openModal('registerModal'); toggleMobileMenu()" class="h-10 rounded-lg bg-[#205180] px-4 text-sm font-medium text-white">Register interest</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== VIEW 1: PUBLIC LANDING ==================== -->
+    <div id="tab-landing" class="tab-panel">
+
+      <!-- HERO -->
+      <section class="overflow-hidden bg-white pt-16 pb-4 sm:pt-24">
+        <div class="mx-auto max-w-2xl px-4 text-center sm:px-6">
+          <div class="mx-auto mb-7 size-14 overflow-hidden rounded-full">
+            <img src="assets/logo-mark.jpg" alt="0% Club palm" class="size-full object-cover" />
+          </div>
+          <h1 class="font-display text-balance text-[clamp(32px,4.4vw,52px)] leading-[1.15] font-semibold tracking-[-0.02em] text-[#0E1A2B]">
+            Great venues, great people, zero pressure.
+          </h1>
+          <p class="mx-auto mt-5 max-w-lg text-base leading-[1.7] text-slate-500 sm:text-[17px]">
+            A private members club in Dubai. Regular gatherings across the city, personal introductions, and perks at places we actually go to.
+          </p>
+
+          <!-- Avatar Circles -->
+          <div class="mt-8 flex items-center justify-center">
+            <div class="flex -space-x-3">
+              <img src="assets/avatars/tariq.jpg" alt="Member" class="size-10 rounded-full border-2 border-white object-cover" />
+              <img src="assets/avatars/camille.jpg" alt="Member" class="size-10 rounded-full border-2 border-white object-cover" />
+              <img src="assets/avatars/rohan.jpg" alt="Member" class="size-10 rounded-full border-2 border-white object-cover" />
+              <img src="assets/avatars/nadia.jpg" alt="Member" class="size-10 rounded-full border-2 border-white object-cover" />
+              <img src="assets/avatars/jon.jpg" alt="Member" class="size-10 rounded-full border-2 border-white object-cover" />
+              <button type="button" onclick="openModal('signInModal')" class="flex size-10 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#205180] text-xs font-semibold text-white transition hover:bg-[#183F65]">
+                +609
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary CTAs -->
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <button type="button" onclick="openModal('registerModal')" class="inline-flex h-11 w-fit cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-[#205180] px-5 text-sm font-medium text-white transition hover:bg-[#183F65] sm:px-6">
+              Register your interest
+            </button>
+            <button type="button" onclick="openModal('signInModal')" class="inline-flex h-11 w-fit cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-[#0E1A2B] transition hover:border-slate-300 hover:bg-slate-50 sm:px-6">
+              Member sign-in
+            </button>
+          </div>
+        </div>
+
+        <!-- Calm Horizontal Venue Gallery -->
+        <div class="relative mt-16 h-72 w-full overflow-x-clip sm:mt-20" aria-hidden="true">
+          <div id="marqueeTrack" class="zpc-marquee-track absolute top-2 left-0 flex w-max gap-4 px-4"></div>
+        </div>
+      </section>
+
+      <!-- ABOUT US & CLUB FILM -->
+      <section class="bg-[#132C47] py-20 text-white sm:py-24">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div class="lg:col-span-6">
+              <div class="relative overflow-hidden rounded-lg border border-white/15 bg-[#132C47]">
+                <video id="clubFilm" src="assets/club-film.mp4" poster="assets/club-film-poster.jpg" autoplay loop muted playsinline class="aspect-video w-full object-cover"></video>
+                <div class="absolute right-3 bottom-3 flex items-center gap-1.5">
+                  <button type="button" id="muteBtn" onclick="toggleMute()" aria-label="Toggle sound" class="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-[#0E1A2B]/75 text-white/90 transition hover:bg-[#0E1A2B]">
+                    <svg id="muteIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+                  </button>
+                  <button type="button" id="playBtn" onclick="togglePlay()" aria-label="Play or pause" class="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-white/15 bg-[#0E1A2B]/75 text-white/90 transition hover:bg-[#0E1A2B]">
+                    <svg id="playIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 lg:pl-6">
+              <h2 class="font-display text-[clamp(24px,2.8vw,34px)] leading-[1.24] font-semibold tracking-[-0.015em] text-white">
+                Built around great venues and genuine company.
+              </h2>
+              <p class="mt-4 max-w-lg text-base leading-[1.7] text-[#C8D9E6]">
+                Whether you’re joining a dinner table in DIFC, an early round on the fairway, or a game of padel after work, the rule is simple: zero pressure, good conversation, and people worth knowing.
+              </p>
+
+              <div class="mt-8 grid grid-cols-1 gap-6 border-t border-white/15 pt-7 sm:grid-cols-3">
+                <div>
+                  <div class="font-display text-sm font-medium text-[#bcdbdf]">Social evenings</div>
+                  <div class="mt-1.5 text-xs leading-relaxed text-[#A5BCCF]">Terrace socials, dinners, and morning coffees</div>
+                </div>
+                <div class="border-t border-white/10 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+                  <div class="font-display text-sm font-medium text-[#bcdbdf]">Court &amp; fairway</div>
+                  <div class="mt-1.5 text-xs leading-relaxed text-[#A5BCCF]">Padel, golf, tennis, and sunrise runs</div>
+                </div>
+                <div class="border-t border-white/10 pt-4 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6">
+                  <div class="font-display text-sm font-medium text-[#bcdbdf]">Fitness &amp; crews</div>
+                  <div class="mt-1.5 text-xs leading-relaxed text-[#A5BCCF]">Beach boxing, Muay Thai, and our Women’s Club</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURED MEMBERS -->
+      <section class="border-b border-slate-200/70 bg-white py-20 sm:py-24">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div class="mb-12 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 class="font-display text-[clamp(24px,2.8vw,34px)] leading-[1.22] font-semibold tracking-[-0.015em] text-[#0E1A2B]">
+                People in the room
+              </h2>
+              <p class="mt-2.5 text-base text-slate-500">
+                A small snapshot of members who are happy to be the face of the club.
+              </p>
+            </div>
+            <button type="button" onclick="showTab('directory')" class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-[#0E1A2B] transition hover:border-slate-300 hover:bg-slate-50">
+              Members Area
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#205180" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <!-- Scott Crimean -->
+            <div onclick="openFeaturedModal('scott')" class="flex cursor-pointer flex-col rounded-lg border border-slate-200/80 bg-white p-7 transition hover:border-slate-300">
+              <div class="flex items-center gap-4">
+                <img src="assets/avatars/scott.jpg" alt="Scott Crimean" class="size-12 rounded-full object-cover" />
+                <div>
+                  <h3 class="font-display text-lg font-semibold text-[#0E1A2B]">Scott Crimean</h3>
+                  <p class="mt-0.5 text-sm text-slate-600">Chief Commercial Officer, Grath DIFC</p>
+                </div>
+              </div>
+              <p class="mt-5 text-sm leading-[1.7] text-slate-600">
+                Chief Commercial Officer at Grath DIFC, driving commercial growth and strategic partnerships across the region.
+              </p>
+              <div class="mt-auto flex items-center justify-between gap-3 pt-6 text-xs">
+                <span class="inline-flex items-center gap-1 font-medium text-[#205180]">Read profile ↗</span>
+                <a href="https://linkedin.com" target="_blank" onclick="event.stopPropagation()" class="font-medium text-slate-400 hover:text-[#0E1A2B]">LinkedIn ↗</a>
+              </div>
+            </div>
+
+            <!-- Jon Walker -->
+            <div onclick="openFeaturedModal('jon')" class="flex cursor-pointer flex-col rounded-lg border border-slate-200/80 bg-white p-7 transition hover:border-slate-300">
+              <div class="flex items-center gap-4">
+                <img src="assets/avatars/jon.jpg" alt="Jon Walker" class="size-12 rounded-full object-cover" />
+                <div>
+                  <h3 class="font-display text-lg font-semibold text-[#0E1A2B]">Jon Walker</h3>
+                  <p class="mt-0.5 text-sm text-slate-600">Founder, 0% Club</p>
+                </div>
+              </div>
+              <p class="mt-5 text-sm leading-[1.7] text-slate-600">
+                Building 0% Club in Dubai — a private social club for founders, operators, and creatives. Great venues, great people, zero pressure.
+              </p>
+              <div class="mt-auto flex items-center justify-between gap-3 pt-6 text-xs">
+                <span class="inline-flex items-center gap-1 font-medium text-[#205180]">Read profile ↗</span>
+                <a href="https://linkedin.com" target="_blank" onclick="event.stopPropagation()" class="font-medium text-slate-400 hover:text-[#0E1A2B]">LinkedIn ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WHAT HAPPENS ONCE YOU'RE IN + LOCKED GATHERINGS PREVIEW -->
+      <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+        <div class="grid grid-cols-1 items-start gap-14 ">
+          <!-- Collapsible Accordion -->
+          <div>
+            <h2 class="font-display text-[clamp(24px,2.8vw,34px)] leading-[1.22] font-semibold tracking-[-0.015em] text-[#0E1A2B]">
+              What happens once you’re in.
+            </h2>
+            <p class="mt-3 text-base text-slate-500">
+              Everything lives in one private members space, designed for your phone.
+            </p>
+
+            <div class="mt-8 divide-y divide-slate-200/80 border-y border-slate-200/80">
+              <div>
+                <button type="button" onclick="toggleAccordion(0)" class="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left hover:text-[#205180]">
+                  <span class="font-display text-[17px] font-semibold text-[#0E1A2B]">Warm introductions</span>
+                  <span id="acc-chev-0" class="text-slate-400 transition-transform duration-200 rotate-180">▾</span>
+                </button>
+                <div id="acc-body-0" class="pb-5 text-sm leading-[1.7] text-slate-500">
+                  Spot someone in the directory you’d like to meet? Ask Jon for an introduction and he’ll connect you personally.
+                </div>
+              </div>
+              <div>
+                <button type="button" onclick="toggleAccordion(1)" class="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left hover:text-[#205180]">
+                  <span class="font-display text-[17px] font-semibold text-[#0E1A2B]">Member perks</span>
+                  <span id="acc-chev-1" class="text-slate-400 transition-transform duration-200">▾</span>
+                </button>
+                <div id="acc-body-1" class="hidden pb-5 text-sm leading-[1.7] text-slate-500">
+                  Preferential tables, wellness passes, and offers from partner venues across Dubai, claimed right from your phone.
+                </div>
+              </div>
+              <div>
+                <button type="button" onclick="toggleAccordion(2)" class="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left hover:text-[#205180]">
+                  <span class="font-display text-[17px] font-semibold text-[#0E1A2B]">Regular gatherings</span>
+                  <span id="acc-chev-2" class="text-slate-400 transition-transform duration-200">▾</span>
+                </button>
+                <div id="acc-body-2" class="hidden pb-5 text-sm leading-[1.7] text-slate-500">
+                  Morning coffees in DIFC, evening socials on the terrace, and seasonal dinners throughout the year.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          
+        </div>
+      </section>
+<section class="mx-auto max-w-2xl px-4 pb-20">
+<div class="rounded-lg border border-slate-200/80 bg-white p-6">
+            <div class="mb-4 border-b border-slate-200/80 pb-3.5">
+              <h3 class="font-display text-xl font-semibold text-[#0E1A2B]">Upcoming gatherings</h3>
+            </div>
+            <div class="relative overflow-hidden">
+              <div class="pointer-events-none select-none divide-y divide-slate-100 opacity-35 blur-[5px]" aria-hidden="true">
+                <div class="flex items-start gap-5 py-4">
+                  <div class="w-11 shrink-0 pt-0.5"><div class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#205180]">JAN</div><div class="font-display text-xl font-semibold text-[#0E1A2B]">14</div></div>
+                  <div><div class="font-display text-[15px] font-semibold text-[#0E1A2B]">Private member gathering</div><div class="mt-1 text-xs text-slate-500">Dubai venue, 18:30</div></div>
+                </div>
+                <div class="flex items-start gap-5 py-4">
+                  <div class="w-11 shrink-0 pt-0.5"><div class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#205180]">JAN</div><div class="font-display text-xl font-semibold text-[#0E1A2B]">27</div></div>
+                  <div><div class="font-display text-[15px] font-semibold text-[#0E1A2B]">Morning coffee social</div><div class="mt-1 text-xs text-slate-500">Dubai venue, 08:00</div></div>
+                </div>
+                <div class="flex items-start gap-5 py-4">
+                  <div class="w-11 shrink-0 pt-0.5"><div class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#205180]">FEB</div><div class="font-display text-xl font-semibold text-[#0E1A2B]">11</div></div>
+                  <div><div class="font-display text-[15px] font-semibold text-[#0E1A2B]">Evening dinner table</div><div class="mt-1 text-xs text-slate-500">Dubai venue, 19:30</div></div>
+                </div>
+              </div>
+              <div class="absolute inset-0 z-10 flex items-center justify-center p-4">
+                <div class="max-w-xs rounded-lg border border-slate-200 bg-white p-6 text-center shadow-sm">
+                  <h4 class="font-display text-base font-semibold text-[#0E1A2B]">Members-only calendar</h4>
+                  <p class="mt-1.5 text-xs leading-relaxed text-slate-500">
+                    We keep our calendar and venues private to members. Sign in or register to see what’s coming up.
+                  </p>
+                  <div class="mt-5 flex flex-wrap justify-center gap-2.5">
+                    <button type="button" onclick="openModal('signInModal')" class="h-9 cursor-pointer rounded-lg bg-[#205180] px-4 text-xs font-medium text-white hover:bg-[#183F65]">Member sign-in</button>
+                    <button type="button" onclick="openModal('registerModal')" class="h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-4 text-xs font-medium text-[#0E1A2B] hover:bg-slate-50">Register</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+</section>
+    </div>
+
+    <!-- ==================== VIEW 2: MEMBERS AREA (SIGNED-OUT GATE) ==================== -->
+    <div id="tab-directory" class="tab-panel hidden">
+      <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+        <div class="mb-8">
+          <h1 class="font-display text-3xl font-semibold text-[#0E1A2B]">Members Area</h1>
+          <p class="mt-2 text-base text-slate-500">Browse the private directory and request personal introductions through Jon.</p>
+        </div>
+        <div class="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-8">
+          <div class="grid grid-cols-1 gap-5 opacity-35 blur-[6px] select-none md:grid-cols-2" aria-hidden="true">
+            <div class="rounded-lg border border-slate-200 p-6"><div class="h-5 w-40 rounded bg-slate-200"></div><div class="mt-2 h-4 w-56 rounded bg-slate-100"></div><div class="mt-4 h-10 w-full rounded bg-slate-100"></div></div>
+            <div class="rounded-lg border border-slate-200 p-6"><div class="h-5 w-44 rounded bg-slate-200"></div><div class="mt-2 h-4 w-52 rounded bg-slate-100"></div><div class="mt-4 h-10 w-full rounded bg-slate-100"></div></div>
+            <div class="rounded-lg border border-slate-200 p-6"><div class="h-5 w-36 rounded bg-slate-200"></div><div class="mt-2 h-4 w-60 rounded bg-slate-100"></div><div class="mt-4 h-10 w-full rounded bg-slate-100"></div></div>
+            <div class="rounded-lg border border-slate-200 p-6"><div class="h-5 w-48 rounded bg-slate-200"></div><div class="mt-2 h-4 w-48 rounded bg-slate-100"></div><div class="mt-4 h-10 w-full rounded bg-slate-100"></div></div>
+          </div>
+          <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="max-w-sm rounded-xl border border-slate-200 bg-white p-7 text-center shadow-sm">
+              <h2 class="font-display text-lg font-semibold text-[#0E1A2B]">Private member directory</h2>
+              <p class="mt-2 text-sm leading-relaxed text-slate-500">
+                Member profiles and introductions are visible only to approved, signed-in 0% Club members.
+              </p>
+              <div class="mt-5 flex flex-wrap justify-center gap-2.5">
+                <button type="button" onclick="openModal('signInModal')" class="h-10 cursor-pointer rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">Member sign-in</button>
+                <button type="button" onclick="openModal('registerModal')" class="h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-[#0E1A2B] hover:bg-slate-50">Register interest</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 3: PERKS (SIGNED-OUT PREVIEW) ==================== -->
+    <div id="tab-perks" class="tab-panel hidden">
+      <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 class="font-display text-3xl font-semibold text-[#0E1A2B]">Partners &amp; member perks</h1>
+            <p class="mt-2 max-w-2xl text-base text-slate-500">
+              Exclusive offers and preferential access across Dubai’s hospitality, dining, golf, and wellness venues—available to approved members from their phone.
+            </p>
+          </div>
+          <button type="button" onclick="openModal('partnerModal')" class="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-[#0E1A2B] hover:bg-slate-50">
+            Partner with us ↗
+          </button>
+        </div>
+
+        <div class="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+          <div class="grid grid-cols-1 gap-6 opacity-50 blur-[5px] select-none md:grid-cols-2" aria-hidden="true">
+            <div class="overflow-hidden rounded-lg border border-slate-200"><img src="assets/venues/sexy-fish-1.jpg" alt="" class="h-44 w-full object-cover" /><div class="p-5"><div class="h-5 w-48 rounded bg-slate-200"></div><div class="mt-2 h-4 w-full rounded bg-slate-100"></div></div></div>
+            <div class="overflow-hidden rounded-lg border border-slate-200"><img src="assets/venues/els-golf-1.jpg" alt="" class="h-44 w-full object-cover" /><div class="p-5"><div class="h-5 w-44 rounded bg-slate-200"></div><div class="mt-2 h-4 w-full rounded bg-slate-100"></div></div></div>
+            <div class="overflow-hidden rounded-lg border border-slate-200"><img src="assets/venues/clap-hero.jpg" alt="" class="h-44 w-full object-cover" /><div class="p-5"><div class="h-5 w-40 rounded bg-slate-200"></div><div class="mt-2 h-4 w-full rounded bg-slate-100"></div></div></div>
+            <div class="overflow-hidden rounded-lg border border-slate-200"><img src="assets/venues/padel-360-1.jpg" alt="" class="h-44 w-full object-cover" /><div class="p-5"><div class="h-5 w-52 rounded bg-slate-200"></div><div class="mt-2 h-4 w-full rounded bg-slate-100"></div></div></div>
+          </div>
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-40"></div>
+          <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="max-w-sm rounded-xl border border-slate-200 bg-white p-7 text-center shadow-sm">
+              <h2 class="font-display text-lg font-semibold text-[#0E1A2B]">Members-only perks</h2>
+              <p class="mt-2 text-sm leading-relaxed text-slate-500">
+                Sign in with your approved member email to unlock partner offers and scannable QR codes.
+              </p>
+              <div class="mt-5 flex flex-wrap justify-center gap-2.5">
+                <button type="button" onclick="openModal('signInModal')" class="h-10 cursor-pointer rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">Member sign-in</button>
+                <button type="button" onclick="openModal('registerModal')" class="h-10 cursor-pointer rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-[#0E1A2B] hover:bg-slate-50">Register interest</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 4: SHOP (COMING SOON) ==================== -->
+    <div id="tab-shop" class="tab-panel hidden">
+      <section class="mx-auto max-w-3xl px-4 py-24 text-center sm:px-6 lg:px-8">
+        <p class="text-xs font-semibold uppercase tracking-[0.14em] text-[#205180]">0% Club Objects</p>
+        <h1 class="mt-3 font-display text-3xl font-semibold text-[#0E1A2B] sm:text-4xl">The Club Shop is in the works.</h1>
+        <p class="mx-auto mt-4 max-w-lg text-base leading-[1.7] text-slate-500">
+          Small-batch pieces made for the court, the fairway, and quiet weekends in Dubai. Members will get first access before anything opens publicly.
+        </p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <button type="button" onclick="openModal('registerModal')" class="inline-flex h-10 cursor-pointer items-center rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">
+            Register your interest
+          </button>
+          <a href="https://instagram.com/zeroclubuae" target="_blank" class="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-5 text-sm font-medium text-[#0E1A2B] hover:bg-slate-50">
+            Follow @zeroclubuae
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="bg-[#0E1A2B] text-white">
+    <div class="mx-auto max-w-6xl px-4 pt-16 pb-10 sm:px-6 lg:px-8">
+      <div class="mb-14 flex flex-col items-start justify-between gap-6 border-b border-white/10 pb-12 sm:flex-row sm:items-center">
+        <p class="font-display text-lg font-medium text-white sm:text-xl">
+          Join by member referral or register your interest.
+        </p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" onclick="openModal('registerModal')" class="inline-flex h-10 w-fit cursor-pointer items-center justify-center whitespace-nowrap rounded-lg bg-white px-5 text-sm font-medium text-[#0E1A2B] transition hover:bg-[#E7F2F6]">
+            Register your interest
+          </button>
+          <button type="button" onclick="openModal('partnerModal')" class="inline-flex h-10 w-fit cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 px-4 text-sm font-medium text-[#C8D9E6] transition hover:border-white/30 hover:text-white">
+            Partner with us ↗
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-10 md:grid-cols-12">
+        <div class="md:col-span-5">
+          <button type="button" onclick="showTab('landing')" class="inline-flex cursor-pointer items-center gap-3 text-left">
+            <span class="size-10 shrink-0 overflow-hidden rounded-full ring-1 ring-white/20">
+              <img src="assets/logo-mark.jpg" alt="0% Club palm" class="size-full object-cover" />
+            </span>
+            <span class="font-display text-lg font-bold tracking-wide text-white">0% CLUB</span>
+          </button>
+          <p class="mt-4 max-w-xs text-sm leading-relaxed text-white/70">
+            A private social club in Dubai built around genuine company, curated venues, and warm introductions.
+          </p>
+          <div class="mt-5 flex flex-wrap items-center gap-2.5">
+            <a href="https://instagram.com/zeroclubuae" target="_blank" class="inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 text-xs font-semibold text-white hover:bg-white/10">
+              @zeroclubuae
+            </a>
+            <span class="text-xs font-medium text-[#8CA4B8]">Dubai, UAE</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
+          <div>
+            <h4 class="font-display text-sm font-medium text-[#bcdbdf]">The club</h4>
+            <ul class="mt-3.5 flex flex-col gap-2 text-sm text-[#B7C9D8]">
+              <li><button type="button" onclick="showTab('landing')" class="cursor-pointer hover:text-white">Overview</button></li>
+              <li><button type="button" onclick="showTab('directory')" class="cursor-pointer hover:text-white">Members Area</button></li>
+              <li><button type="button" onclick="showTab('perks')" class="cursor-pointer hover:text-white">Partners &amp; perks</button></li>
+              <li><button type="button" onclick="showTab('shop')" class="cursor-pointer hover:text-white">Shop (Soon)</button></li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-display text-sm font-medium text-[#bcdbdf]">Membership</h4>
+            <ul class="mt-3.5 flex flex-col gap-2 text-sm text-[#B7C9D8]">
+              <li><button type="button" onclick="openModal('registerModal')" class="cursor-pointer hover:text-white">Register interest</button></li>
+              <li><button type="button" onclick="openModal('signInModal')" class="cursor-pointer hover:text-white">Member sign-in</button></li>
+              <li><button type="button" onclick="openModal('partnerModal')" class="cursor-pointer hover:text-white">Partner with us</button></li>
+            </ul>
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <h4 class="font-display text-sm font-medium text-[#bcdbdf]">Legal &amp; info</h4>
+            <ul class="mt-3.5 flex flex-col gap-2 text-sm text-[#B7C9D8]">
+              <li><button type="button" onclick="openLegal('privacy')" class="cursor-pointer hover:text-white">Privacy policy</button></li>
+              <li><button type="button" onclick="openLegal('terms')" class="cursor-pointer hover:text-white">Terms &amp; guidelines</button></li>
+              <li><button type="button" onclick="openLegal('faq')" class="cursor-pointer hover:text-white">About &amp; FAQ</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#8CA4B8]">
+        <span>© 2026 0% Club Dubai. All rights reserved.</span>
+        <span>Dubai, United Arab Emirates</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- SIGN-IN MODAL -->
+  <div id="signInModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-[#0E1A2B]/50 p-4 backdrop-blur-[2px]">
+    <div class="relative w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-xl">
+      <button type="button" onclick="closeModal('signInModal')" aria-label="Close" class="absolute top-4 right-4 flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      <h2 class="font-display text-xl font-semibold text-[#0E1A2B]">Member sign-in</h2>
+      <p class="mt-1.5 text-sm text-slate-500">Enter your approved email for a 6-digit code. Stays signed in for 90 days.</p>
+      <form onsubmit="event.preventDefault(); alert('In production, a 6-digit email code is sent via Resend.');" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Approved member email *</label>
+          <input type="email" required placeholder="you@company.ae" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-[#205180] focus:outline-none" />
+        </div>
+        <button type="submit" class="h-10 w-full cursor-pointer rounded-lg bg-[#205180] text-sm font-medium text-white hover:bg-[#183F65]">Send 6-digit code</button>
+      </form>
+      <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-xs">
+        <span class="text-slate-500">Have a club invite code?</span>
+        <button type="button" onclick="closeModal('signInModal'); openModal('registerModal'); switchRegTab('invite')" class="cursor-pointer font-medium text-[#205180] hover:underline">Join instantly</button>
+      </div>
+      <div class="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400">
+        <span>Preview pages</span>
+        <div class="flex items-center gap-3">
+          <a href="members-area.html" class="font-medium text-[#205180] hover:underline">Members Area</a>
+          
+          <a href="admin-console.html" class="font-medium text-[#205180] hover:underline">Admin Console</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTER / INVITE MODAL -->
+  <div id="registerModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-[#0E1A2B]/50 p-4 backdrop-blur-[2px]">
+    <div class="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white p-7 shadow-xl">
+      <button type="button" onclick="closeModal('registerModal')" aria-label="Close" class="absolute top-4 right-4 flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      <h2 id="regTitle" class="font-display text-xl font-semibold text-[#0E1A2B]">Register your interest</h2>
+      <p id="regSub" class="mt-1 text-sm text-slate-500">Membership is free. Existing member referrals are approved automatically.</p>
+
+      <div class="mt-4 flex gap-5 border-b border-slate-200">
+        <button type="button" id="regTabApply" onclick="switchRegTab('apply')" class="cursor-pointer border-b-2 border-[#205180] pb-2.5 text-sm font-medium text-[#0E1A2B]">Apply to join</button>
+        <button type="button" id="regTabInvite" onclick="switchRegTab('invite')" class="cursor-pointer border-b-2 border-transparent pb-2.5 text-sm font-medium text-slate-500 hover:text-[#0E1A2B]">Have an invite code?</button>
+      </div>
+
+      <form id="formApply" onsubmit="event.preventDefault(); closeModal('registerModal'); alert('Application submitted (frontend preview).');" class="mt-5 space-y-3.5">
+        <div><label class="block text-xs font-medium text-slate-700">Full name *</label><input type="text" required placeholder="Layla Al-Hashimi" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label class="block text-xs font-medium text-slate-700">Email address *</label><input type="email" required placeholder="layla@company.ae" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div><label class="block text-xs font-medium text-slate-700">Mobile number *</label><input type="tel" required placeholder="+971 50 482 1940" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-slate-700">How did you hear about us? *</label>
+            <select class="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"><option>WhatsApp group</option><option>Member referral</option><option>Instagram</option><option>Club gathering</option></select>
+          </div>
+        </div>
+        <div><label class="block text-xs font-medium text-slate-700">LinkedIn URL *</label><input type="url" required placeholder="https://linkedin.com/in/..." class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label class="block text-xs font-medium text-slate-700">Referred by (optional)</label><input type="text" placeholder="Existing member name" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div class="flex justify-end pt-3"><button type="submit" class="h-10 cursor-pointer rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">Submit application</button></div>
+      </form>
+
+      <form id="formInvite" onsubmit="event.preventDefault(); closeModal('registerModal'); alert('Invite verified (frontend preview).');" class="mt-5 hidden space-y-3.5">
+        <div><label class="block text-xs font-medium text-slate-700">Invite code *</label><input type="text" required placeholder="ZERO-DUBAI-2026" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm uppercase" /></div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div><label class="block text-xs font-medium text-slate-700">Full name *</label><input type="text" required placeholder="Alex Mercer" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-slate-700">Email address *</label><input type="email" required placeholder="alex@company.ae" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div><label class="block text-xs font-medium text-slate-700">Job title</label><input type="text" placeholder="Managing Partner" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+          <div><label class="block text-xs font-medium text-slate-700">Company</label><input type="text" placeholder="Dune Capital" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        </div>
+        <div class="flex justify-end pt-3"><button type="submit" class="h-10 cursor-pointer rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">Send 6-digit code</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PARTNER WITH US MODAL -->
+  <div id="partnerModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-[#0E1A2B]/50 p-4 backdrop-blur-[2px]">
+    <div class="relative w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-xl">
+      <button type="button" onclick="closeModal('partnerModal')" aria-label="Close" class="absolute top-4 right-4 flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      <h2 class="font-display text-xl font-semibold text-[#0E1A2B]">Partner with 0% Club</h2>
+      <p class="mt-1.5 text-sm text-slate-500">Host a gathering or offer a member perk across our Dubai community.</p>
+      <form onsubmit="event.preventDefault(); closeModal('partnerModal'); alert('Enquiry sent to Jon (frontend preview).');" class="mt-5 space-y-3.5">
+        <div><label class="block text-xs font-medium text-slate-700">Your name *</label><input type="text" required class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label class="block text-xs font-medium text-slate-700">Venue or brand *</label><input type="text" required class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label class="block text-xs font-medium text-slate-700">Work email *</label><input type="email" required class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label class="block text-xs font-medium text-slate-700">How would you like to partner? *</label><textarea rows="3" required class="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm"></textarea></div>
+        <div class="flex justify-end pt-2"><button type="submit" class="h-10 cursor-pointer rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">Send enquiry</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- FEATURED MEMBER / LEGAL MODAL -->
+  <div id="infoModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-[#0E1A2B]/50 p-4 backdrop-blur-[2px]">
+    <div class="relative w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-xl">
+      <button type="button" onclick="closeModal('infoModal')" aria-label="Close" class="absolute top-4 right-4 flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      <div id="infoModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // Populate venue marquee (duplicated once for seamless 50% loop)
+    const venues = [
+      'assets/venues/sexy-fish-1.jpg',
+      'assets/venues/clap-hero.jpg',
+      'assets/venues/els-golf-1.jpg',
+      'assets/venues/padel-360-1.jpg',
+      'assets/venues/sexy-fish-2.jpg',
+      'assets/venues/els-golf-2.jpg',
+    ];
+    const track = document.getElementById('marqueeTrack');
+    [...venues, ...venues].forEach((src) => {
+      const card = document.createElement('div');
+      card.className = 'h-64 w-72 flex-none overflow-hidden rounded-lg border border-slate-200/70 bg-slate-50';
+      card.innerHTML = `<img src="${src}" alt="Club venue" loading="lazy" class="size-full object-cover" />`;
+      track.appendChild(card);
+    });
+
+    // Tab switching
+    function showTab(name) {
+      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === name;
+        btn.classList.toggle('border-[#205180]', active);
+        btn.classList.toggle('text-[#0E1A2B]', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    showTab('landing');
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    // Film controls
+    function toggleMute() {
+      const v = document.getElementById('clubFilm');
+      v.muted = !v.muted;
+      document.getElementById('muteIcon').innerHTML = v.muted
+        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>'
+        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+    }
+    function togglePlay() {
+      const v = document.getElementById('clubFilm');
+      if (v.paused) { v.play(); document.getElementById('playIcon').innerHTML = '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'; }
+      else { v.pause(); document.getElementById('playIcon').innerHTML = '<polygon points="6 4 20 12 6 20 6 4"/>'; }
+    }
+
+    // Accordion
+    function toggleAccordion(idx) {
+      for (let i = 0; i < 3; i++) {
+        const body = document.getElementById('acc-body-' + i);
+        const chev = document.getElementById('acc-chev-' + i);
+        const open = i === idx && body.classList.contains('hidden');
+        body.classList.toggle('hidden', !open);
+        chev.classList.toggle('rotate-180', open);
+      }
+    }
+
+    // Modals
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+    document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+      bg.addEventListener('click', (e) => { if (e.target === bg) closeModal(bg.id); });
+    });
+
+    function switchRegTab(tab) {
+      const isApply = tab === 'apply';
+      document.getElementById('formApply').classList.toggle('hidden', !isApply);
+      document.getElementById('formInvite').classList.toggle('hidden', isApply);
+      document.getElementById('regTitle').textContent = isApply ? 'Register your interest' : 'Join with invite code';
+      document.getElementById('regSub').textContent = isApply
+        ? 'Membership is free. Existing member referrals are approved automatically.'
+        : 'Use the club invite code to verify your email and join immediately.';
+      document.getElementById('regTabApply').className = isApply ? 'cursor-pointer border-b-2 border-[#205180] pb-2.5 text-sm font-medium text-[#0E1A2B]' : 'cursor-pointer border-b-2 border-transparent pb-2.5 text-sm font-medium text-slate-500';
+      document.getElementById('regTabInvite').className = !isApply ? 'cursor-pointer border-b-2 border-[#205180] pb-2.5 text-sm font-medium text-[#0E1A2B]' : 'cursor-pointer border-b-2 border-transparent pb-2.5 text-sm font-medium text-slate-500';
+    }
+
+    function openFeaturedModal(who) {
+      const data = who === 'scott'
+        ? { name: 'Scott Crimean', role: 'Chief Commercial Officer, Grath DIFC', meta: 'Commercial Strategy, DIFC', bio: 'Chief Commercial Officer at Grath DIFC, driving commercial growth and strategic partnerships across the region.', img: 'assets/avatars/scott.jpg' }
+        : { name: 'Jon Walker', role: 'Founder, 0% Club', meta: 'Hospitality, Emirates Hills', bio: 'Building 0% Club in Dubai — a private social club for founders, operators, and creatives. Great venues, great people, zero pressure.', img: 'assets/avatars/jon.jpg' };
+      document.getElementById('infoModalBody').innerHTML = `
+        <div class="flex items-center gap-4">
+          <img src="${data.img}" alt="${data.name}" class="size-14 rounded-full object-cover" />
+          <div>
+            <h3 class="font-display text-lg font-semibold text-[#0E1A2B]">${data.name}</h3>
+            <p class="text-sm text-slate-600">${data.role}</p>
+            <p class="mt-0.5 text-xs text-slate-400">${data.meta}</p>
+          </div>
+        </div>
+        <p class="mt-5 text-sm leading-[1.7] text-slate-600">${data.bio}</p>
+        <div class="mt-6 border-t border-slate-100 pt-4">
+          <a href="https://linkedin.com" target="_blank" class="text-sm font-medium text-[#205180] hover:underline">View LinkedIn profile ↗</a>
+        </div>`;
+      openModal('infoModal');
+    }
+
+    function openLegal(type) {
+      const map = {
+        privacy: ['Privacy policy (UAE PDPL)', 'Member profiles and contact details are visible only to approved, signed-in 0% Club members. You control which contact details appear in the directory and can edit or permanently delete your account at any time from My profile.'],
+        terms: ['Terms & community guidelines', '0% Club is built on trust and genuine company: no unsolicited selling, no spam, respect member privacy, and treat every host, venue, and member with kindness. Great venues, great people, zero pressure.'],
+        faq: ['About & FAQ', 'Membership in 0% Club is free. Join by existing member referral (approved automatically), with a club invite code, or by registering your interest for review. Once approved, you get full access to the members directory, warm introductions, partner perks, and gatherings across Dubai and Abu Dhabi.'],
+      };
+      const [title, body] = map[type];
+      document.getElementById('infoModalBody').innerHTML = `
+        <h3 class="font-display text-lg font-semibold text-[#0E1A2B]">${title}</h3>
+        <p class="mt-3 text-sm leading-[1.7] text-slate-600">${body}</p>`;
+      openModal('infoModal');
+    }
+  </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="backend.js"></script>
+<script src="landing.js"></script>
+</body>
+</html>

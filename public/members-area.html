@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Members Area — 0% Club Dubai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700&family=Merriweather:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Merriweather', 'Georgia', 'serif'],
+            sans: ['Lato', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'Lato', system-ui, sans-serif; background: #F6F8FA; color: #0E1A2B; }
+    .font-display { font-family: 'Merriweather', Georgia, serif; }
+  </style>
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="min-h-screen bg-[#F6F8FA] text-[#0E1A2B] antialiased">
+
+  <!-- ==================== SIGNED-IN TOP NAVIGATION ==================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
+    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <a href="public-landing.html" class="flex shrink-0 items-center gap-2.5">
+        <img src="assets/palm-icon.png" alt="0% Club palm" class="size-9 rounded-full object-cover" />
+        <img src="assets/wordmark-navy.png" alt="0% Club" class="h-5 w-auto object-contain" />
+      </a>
+
+      <nav class="hidden items-center gap-1 lg:flex" aria-label="Members navigation">
+        <a href="public-landing.html" class="inline-flex h-16 whitespace-nowrap shrink-0 items-center border-b-2 border-transparent px-3 text-sm font-medium text-slate-600 transition hover:text-[#0E1A2B]">The club</a>
+        <button type="button" data-nav="directory" onclick="showTab('directory')" class="nav-btn h-16 whitespace-nowrap shrink-0 border-b-2 px-3 text-sm font-medium transition">Members Area</button>
+        <button type="button" data-nav="perks" onclick="showTab('perks')" class="nav-btn h-16 whitespace-nowrap shrink-0 border-b-2 px-3 text-sm font-medium transition">Perks</button>
+        <button type="button" data-nav="gatherings" onclick="showTab('gatherings')" class="nav-btn h-16 whitespace-nowrap shrink-0 border-b-2 px-3 text-sm font-medium transition">Gatherings</button>
+        <a href="admin-console.html" class="inline-flex h-16 whitespace-nowrap shrink-0 items-center border-b-2 border-transparent px-3 text-sm font-medium text-slate-500 transition hover:text-[#0E1A2B]">Admin</a>
+      </nav>
+
+      <div class="flex shrink-0 items-center gap-2.5">
+        <button type="button" onclick="openModal('profileModal')" class="hidden h-9 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-[#0E1A2B] hover:bg-slate-50 lg:inline-flex">
+          <img src="assets/palm-icon.png" alt="" class="size-5 rounded-full object-cover" />
+          Profile
+        </button>
+        <a href="public-landing.html" class="hidden h-9 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-slate-500 hover:text-[#0E1A2B] lg:inline-flex">
+          Sign out
+        </a>
+        <button type="button" onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" aria-label="Toggle menu" class="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileMenu" class="hidden border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
+      <div class="flex flex-col gap-1">
+        <a href="public-landing.html" class="flex h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">The club</a>
+        <button type="button" onclick="showTab('directory'); document.getElementById('mobileMenu').classList.add('hidden')" class="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">Members Area</button>
+        <button type="button" onclick="showTab('perks'); document.getElementById('mobileMenu').classList.add('hidden')" class="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">Perks</button>
+        <button type="button" onclick="showTab('gatherings'); document.getElementById('mobileMenu').classList.add('hidden')" class="flex h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50">Gatherings</button>
+        <a href="admin-console.html" class="flex h-11 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">Admin Console</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+
+    <!-- ==================== TAB 1: MEMBERS DIRECTORY + SUPPORT THE CLUB ==================== -->
+    <div id="tab-directory" class="tab-panel">
+      <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="font-display text-3xl font-semibold text-[#0E1A2B]">Members Area</h1>
+          
+        </div>
+        <div class="text-xs font-medium text-slate-500 tabular-nums">
+          <span id="introQuotaText">4 of 5 warm intros remaining this month</span>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="mb-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <input id="searchInput" type="search" oninput="renderDirectory()" placeholder="Search by name, company, or specialism..." class="h-10 w-full flex-1 rounded-lg border border-slate-200 bg-white px-3.5 text-sm text-[#0E1A2B] placeholder:text-slate-400 focus:border-[#205180] focus:outline-none" />
+        <select id="specialismFilter" onchange="renderDirectory()" class="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0E1A2B] focus:border-[#205180] focus:outline-none">
+          <option value="all">All specialisms</option>
+          <option value="Private equity">Private equity</option>
+          <option value="Hospitality design">Hospitality design</option>
+          <option value="Fintech and product">Fintech and product</option>
+          <option value="Commercial strategy">Commercial strategy</option>
+          <option value="Brand strategy">Brand strategy</option>
+          <option value="Community and partnerships">Community and partnerships</option>
+        </select>
+        <select id="areaFilter" onchange="renderDirectory()" class="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0E1A2B] focus:border-[#205180] focus:outline-none">
+          <option value="all">All areas</option>
+          <option value="DIFC">DIFC</option>
+          <option value="Al Quoz">Al Quoz</option>
+          <option value="Dubai Marina">Dubai Marina</option>
+          <option value="Downtown Dubai">Downtown Dubai</option>
+          <option value="Emirates Hills">Emirates Hills</option>
+        </select>
+      </div>
+
+      <!-- Directory Grid -->
+      <div id="directoryGrid" class="grid grid-cols-1 gap-5 md:grid-cols-2"></div>
+
+      <!-- Empty State -->
+      <div id="directoryEmpty" class="hidden rounded-xl border border-slate-200 bg-white py-14 text-center">
+        <p class="font-display text-base font-semibold text-[#0E1A2B]">No members match your filters</p>
+        <p class="mt-1.5 text-sm text-slate-500">Try clearing your search or selecting another area.</p>
+        <button type="button" onclick="clearFilters()" class="mt-4 h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-4 text-xs font-medium text-[#0E1A2B] hover:bg-slate-50">
+          Clear filters
+        </button>
+      </div>
+
+      <!-- SUPPORT THE CLUB (STRIPE SECTION) -->
+      <div id="support-club" class="mt-14 border-t border-slate-200 pt-12">
+        <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:items-center">
+          <div class="lg:col-span-5">
+            <h2 class="font-display text-xl leading-[1.25] font-semibold text-[#0E1A2B]">Support the club</h2>
+            
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-7">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                <button type="button" id="freqOneOff" onclick="setFreq('one-off')" class="h-8 cursor-pointer rounded-md bg-white px-3.5 text-xs font-medium text-[#0E1A2B] shadow-xs">One-off</button>
+                <button type="button" id="freqMonthly" onclick="setFreq('monthly')" class="h-8 cursor-pointer rounded-md px-3.5 text-xs font-medium text-slate-500 hover:text-slate-800">Monthly</button>
+              </div>
+              <span class="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                Powered by <strong class="font-semibold tracking-tight text-[#635BFF]">stripe</strong>
+              </span>
+            </div>
+
+            <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <button type="button" data-amt="50" onclick="setAmt('50')" class="amt-btn h-10 cursor-pointer rounded-lg border border-slate-200 bg-white text-sm font-medium text-[#0E1A2B] tabular-nums hover:border-slate-300">AED 50</button>
+              <button type="button" data-amt="150" onclick="setAmt('150')" class="amt-btn h-10 cursor-pointer rounded-lg border border-[#205180] bg-[#F2F7FA] text-sm font-medium text-[#205180] tabular-nums">AED 150</button>
+              <button type="button" data-amt="300" onclick="setAmt('300')" class="amt-btn h-10 cursor-pointer rounded-lg border border-slate-200 bg-white text-sm font-medium text-[#0E1A2B] tabular-nums hover:border-slate-300">AED 300</button>
+              <button type="button" data-amt="Any" onclick="setAmt('Any')" class="amt-btn h-10 cursor-pointer rounded-lg border border-slate-200 bg-white text-sm font-medium text-[#0E1A2B] hover:border-slate-300">Custom</button>
+            </div>
+
+            <div id="customAmtWrap" class="mt-3 hidden">
+              <input id="customAmtInput" type="number" oninput="updateStripeLabel()" placeholder="Enter amount in AED" class="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-[#205180] focus:outline-none" />
+            </div>
+
+            <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+              <a id="stripeCta" href="https://stripe.com/payments/checkout" target="_blank" rel="noopener noreferrer" class="inline-flex h-10 w-fit cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#205180] px-5 text-sm font-medium text-white transition hover:bg-[#183F65]">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span id="stripeCtaText">Contribute AED 150</span>
+              </a>
+
+              <!-- Accepted payment method marks -->
+              <div class="flex items-center gap-1.5" aria-label="Accepted payment methods: Apple Pay, Visa, Mastercard, American Express">
+                <span class="inline-flex h-6 items-center justify-center rounded border border-slate-200 bg-white px-1.5 text-[#0E1A2B]" title="Apple Pay">
+                  <svg width="28" height="12" viewBox="0 0 38 16" fill="none"><path d="M6.8 3.6c.4-.5.7-1.2.6-1.9-.6 0-1.4.4-1.8.9-.4.4-.7 1.1-.6 1.8.7.1 1.4-.3 1.8-.8zm.6 1c-1-.1-1.9.6-2.4.6-.5 0-1.2-.5-2-.5-1 0-2 .6-2.5 1.5-1.1 1.9-.3 4.7.8 6.2.5.7 1.1 1.6 1.9 1.5.8 0 1.1-.5 2-.5.9 0 1.2.5 2 .5.8 0 1.4-.7 1.9-1.5.6-.9.8-1.7.8-1.8 0 0-1.6-.6-1.6-2.5 0-1.5 1.3-2.3 1.3-2.3-.7-1-1.8-1.2-2.2-1.2z" fill="currentColor"/><text x="12.5" y="12.2" fill="currentColor" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="600">Pay</text></svg>
+                </span>
+                <span class="inline-flex h-6 items-center justify-center rounded border border-slate-200 bg-white px-1.5" title="Visa">
+                  <svg width="26" height="10" viewBox="0 0 36 12" fill="none"><text x="1" y="10.2" fill="#1A1F71" font-family="Lato, sans-serif" font-size="11" font-weight="900" font-style="italic">VISA</text></svg>
+                </span>
+                <span class="inline-flex h-6 items-center justify-center rounded border border-slate-200 bg-white px-1.5" title="Mastercard">
+                  <svg width="20" height="12" viewBox="0 0 24 15" fill="none"><circle cx="8.5" cy="7.5" r="5.5" fill="#EB001B"/><circle cx="15.5" cy="7.5" r="5.5" fill="#F79E1B" fill-opacity="0.9"/></svg>
+                </span>
+                <span class="inline-flex h-6 items-center justify-center rounded border border-slate-200 bg-[#016FD0] px-1.5" title="American Express">
+                  <svg width="24" height="10" viewBox="0 0 32 12" fill="none"><text x="1" y="9.5" fill="#FFFFFF" font-family="Lato, sans-serif" font-size="8.5" font-weight="800">AMEX</text></svg>
+                </span>
+              </div>
+            </div>
+
+            
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: MEMBER PERKS & PARTNERS ==================== -->
+    <div id="tab-perks" class="tab-panel hidden">
+      <div class="mb-8">
+        <h1 class="font-display text-3xl font-semibold text-[#0E1A2B]">Partners &amp; member perks</h1>
+        <p class="mt-2 max-w-2xl text-base text-slate-500">
+          Exclusive member offers across Dubai venues. Tap any perk to show your scannable pass or copy your member code.
+        </p>
+      </div>
+      <div id="perksGrid" class="grid grid-cols-1 gap-6 md:grid-cols-2"></div>
+    </div>
+
+    <!-- ==================== TAB 3: UPCOMING GATHERINGS (ARCHITECTURAL LIST) ==================== -->
+    <div id="tab-gatherings" class="tab-panel hidden">
+      <div class="mx-auto max-w-2xl rounded-xl border border-slate-200/80 bg-white p-6 sm:p-8">
+        <div class="mb-4 flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-200/80 pb-3.5">
+          <h1 class="font-display text-2xl font-semibold text-[#0E1A2B]">Upcoming gatherings</h1>
+          <div class="flex items-center gap-4">
+            <button type="button" data-month="ALL" onclick="setMonthFilter('ALL')" class="month-btn -mb-[15px] cursor-pointer border-b-2 border-[#205180] pb-3.5 text-xs font-medium text-[#0E1A2B]">All</button>
+            <button type="button" data-month="JAN" onclick="setMonthFilter('JAN')" class="month-btn -mb-[15px] cursor-pointer border-b-2 border-transparent pb-3.5 text-xs font-medium text-slate-400 hover:text-slate-700">Jan</button>
+            <button type="button" data-month="FEB" onclick="setMonthFilter('FEB')" class="month-btn -mb-[15px] cursor-pointer border-b-2 border-transparent pb-3.5 text-xs font-medium text-slate-400 hover:text-slate-700">Feb</button>
+          </div>
+        </div>
+        <div id="gatheringsList" class="divide-y divide-slate-100"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== FLOATING WHATSAPP LOGO BUTTON (MEMBERS ONLY) ==================== -->
+  <a href="https://wa.me/971505437672" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Community" title="WhatsApp Community" class="fixed right-5 bottom-5 z-40 inline-flex size-12 items-center justify-center rounded-lg bg-[#25D366] text-white shadow-md transition hover:bg-[#1EBE5D]">
+    <svg width="24" height="24" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16.01 3C8.84 3 3 8.83 3 16c0 2.54.73 4.91 1.99 6.91L3.69 29l6.26-1.64A12.93 12.93 0 0 0 16.01 29C23.18 29 29 23.17 29 16S23.18 3 16.01 3zm7.58 18.37c-.32.9-1.85 1.72-2.55 1.82-.65.1-1.47.14-2.38-.15-.55-.18-1.26-.41-2.16-.8-3.8-1.64-6.28-5.47-6.47-5.72-.19-.25-1.55-2.06-1.55-3.93 0-1.87.98-2.79 1.33-3.17.35-.38.76-.48 1.01-.48.25 0 .51 0 .73.01.23.01.55-.09.86.65.32.76 1.08 2.63 1.17 2.82.1.19.16.41.03.66-.13.25-.19.41-.38.63-.19.22-.4.49-.57.66-.19.19-.39.4-.17.78.22.38.98 1.62 2.11 2.63 1.45 1.29 2.67 1.69 3.05 1.88.38.19.6.16.82-.1.22-.25.95-1.11 1.2-1.49.25-.38.51-.32.85-.19.35.13 2.21 1.04 2.59 1.23.38.19.63.28.73.44.09.16.09.92-.23 1.82z"/></svg>
+  </a>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- INTRO REQUEST MODAL -->
+  <div id="introModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-[#0E1A2B]/50 p-4 backdrop-blur-[2px]">
+    <div class="relative w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-xl">
+      <button type="button" onclick="closeModal('introModal')" class="absolute top-4 right-4 flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
+      <h2 class="font-display text-xl font-semibold text-[#0E1A2B]">Request an introduction</h2>
+      <p id="introTargetLine" class="mt-1 text-sm text-slate-500"></p>
+      <form onsubmit="submitIntro(event)" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Short note for Jon *</label>
+          <textarea id="introReason" rows="3" required placeholder="Share a sentence on why you'd like to connect..." class="mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-[#205180] focus:outline-none"></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="h-10 cursor-pointer rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">Send intro request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PERK QR MODAL -->
+  <div id="perkModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-[#0E1A2B]/50 p-4 backdrop-blur-[2px]">
+    <div class="relative w-full max-w-sm rounded-xl border border-slate-200 bg-white p-7 text-center shadow-xl">
+      <button type="button" onclick="closeModal('perkModal')" class="absolute top-4 right-4 flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
+      <h3 id="perkModalTitle" class="font-display text-lg font-semibold text-[#0E1A2B]"></h3>
+      <p id="perkModalOffer" class="mt-1 text-sm font-medium text-[#205180]"></p>
+      <div class="mx-auto my-5 flex size-40 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-400">
+        [ Scannable QR Pass ]
+      </div>
+      <div class="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm font-semibold text-[#0E1A2B]">
+        <span id="perkModalCode"></span>
+        <button type="button" onclick="copyPerkCode()" class="cursor-pointer text-xs font-sans font-medium text-[#205180] hover:underline">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE MODAL -->
+  <div id="profileModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center bg-[#0E1A2B]/50 p-4 backdrop-blur-[2px]">
+    <div class="relative w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 shadow-xl">
+      <button type="button" onclick="closeModal('profileModal')" class="absolute top-4 right-4 flex size-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100">✕</button>
+      <h2 class="font-display text-xl font-semibold text-[#0E1A2B]">My profile</h2>
+      <p class="mt-1 text-sm text-slate-500">Signed in.</p>
+      <form onsubmit="event.preventDefault(); closeModal('profileModal'); alert('Profile saved (frontend preview).');" class="mt-5 space-y-3.5">
+        <div><label class="block text-xs font-medium text-slate-700">Job title</label><input type="text" value="Managing partner" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label class="block text-xs font-medium text-slate-700">Company</label><input type="text" value="Dune Capital Advisory" class="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm" /></div>
+        <div><label class="block text-xs font-medium text-slate-700">Bio</label><textarea rows="3" class="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm">Advising regional family offices on hospitality and clean-tech allocations across the GCC. Always glad to compare notes over morning espresso.</textarea></div>
+        <div class="flex justify-end pt-2"><button type="submit" class="h-10 cursor-pointer rounded-lg bg-[#205180] px-5 text-sm font-medium text-white hover:bg-[#183F65]">Save changes</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const MEMBERS = [];
+
+    const PERKS = [];
+
+    const EVENTS = [];
+
+    let activeIntroTarget = null;
+    let remainingIntros = 4;
+    let activeMonth = 'ALL';
+    let expandedEventId = 'e1';
+    let supportFreq = 'one-off';
+    let supportAmt = '150';
+
+    function showTab(name) {
+      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === name;
+        btn.classList.toggle('border-[#205180]', active);
+        btn.classList.toggle('text-[#0E1A2B]', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+    }
+
+    function renderDirectory() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const spec = document.getElementById('specialismFilter').value;
+      const area = document.getElementById('areaFilter').value;
+      const list = MEMBERS.filter((m) =>
+        (spec === 'all' || m.specialism === spec) &&
+        (area === 'all' || m.area === area) &&
+        (!q || `${m.name} ${m.company} ${m.role} ${m.specialism}`.toLowerCase().includes(q))
+      );
+
+      const grid = document.getElementById('directoryGrid');
+      const empty = document.getElementById('directoryEmpty');
+      grid.innerHTML = '';
+      empty.classList.toggle('hidden', list.length > 0);
+
+      list.forEach((m) => {
+        const actionHtml = m.status === 'intro_made'
+          ? '<span class="text-xs font-medium text-[#1D6B41]">Intro made</span>'
+          : m.status === 'requested'
+          ? '<span class="text-xs font-medium text-[#7A5E10]">Requested</span>'
+          : m.isSelf
+          ? '<button type="button" onclick="openModal(\'profileModal\')" class="h-8 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#0E1A2B] hover:bg-slate-50">Edit profile</button>'
+          : m.openToIntros
+          ? `<button type="button" onclick="openIntro('${m.id}')" class="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#0E1A2B] hover:border-[#205180]/40 hover:text-[#205180]">Give me an intro ↗</button>`
+          : '<span class="text-xs text-slate-400">Intros paused</span>';
+
+        const card = document.createElement('div');
+        card.className = 'flex flex-col rounded-lg border border-slate-200/80 bg-white p-6 transition hover:border-slate-300';
+        card.innerHTML = `
+          <div class="flex items-center gap-3.5">
+            <div class="relative shrink-0" title="${m.openToIntros ? 'Open to warm introductions' : 'Not currently taking introductions'}">
+              <img src="${m.img}" alt="${m.name}" class="size-12 rounded-full object-cover" />
+              ${m.openToIntros ? '<span class="absolute right-0 bottom-0 size-3 rounded-full border-2 border-white bg-emerald-500"></span>' : ''}
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-display text-lg font-semibold text-[#0E1A2B]">${m.name}</h3>
+                ${m.isSelf ? '<span class="text-xs font-medium text-[#205180]">(You)</span>' : ''}
+              </div>
+              <p class="mt-0.5 text-sm text-slate-600">${m.role}, ${m.company}</p>
+            </div>
+          </div>
+          <p class="mt-4 line-clamp-2 text-sm leading-[1.65] text-slate-500">${m.bio}</p>
+          <div class="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+            <span class="text-xs text-slate-400">${m.specialism}${m.specialism&&m.area?", ":""}${m.area}</span>
+            <div>${actionHtml}</div>
+          </div>`;
+        grid.appendChild(card);
+      });
+    }
+
+    function clearFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('specialismFilter').value = 'all';
+      document.getElementById('areaFilter').value = 'all';
+      renderDirectory();
+    }
+
+    function openIntro(id) {
+      activeIntroTarget = MEMBERS.find((m) => m.id === id);
+      document.getElementById('introTargetLine').textContent = `Jon will personally introduce you to ${activeIntroTarget.name} (${activeIntroTarget.company}).`;
+      document.getElementById('introReason').value = '';
+      openModal('introModal');
+    }
+    function submitIntro(e) {
+      e.preventDefault();
+      if (activeIntroTarget) {
+        activeIntroTarget.status = 'requested';
+        remainingIntros = Math.max(0, remainingIntros - 1);
+        document.getElementById('introQuotaText').textContent = `${remainingIntros} of 5 warm intros remaining this month`;
+      }
+      closeModal('introModal');
+      renderDirectory();
+    }
+
+    // Perks
+    function renderPerks() {
+      const grid = document.getElementById('perksGrid');
+      grid.innerHTML = '';
+      PERKS.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'flex flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white';
+        card.innerHTML = `
+          <img src="${p.img}" alt="${p.name}" class="h-44 w-full object-cover" />
+          <div class="flex flex-1 flex-col p-6">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-medium text-slate-400">${p.category}</span>
+              <span class="font-semibold text-[#205180]">${p.discount}</span>
+            </div>
+            <h3 class="mt-2 font-display text-lg font-semibold text-[#0E1A2B]">${p.name}</h3>
+            <p class="mt-2 text-sm leading-[1.65] text-slate-500">${p.desc}</p>
+            <div class="mt-auto flex items-center justify-between border-t border-slate-100 pt-4">
+              <span class="font-mono text-xs font-medium text-slate-500">${p.code}</span>
+              <button type="button" onclick="openPerkModal(${idx})" class="h-8 cursor-pointer rounded-lg bg-[#205180] px-3.5 text-xs font-medium text-white hover:bg-[#183F65]">Show QR</button>
+            </div>
+          </div>`;
+        grid.appendChild(card);
+      });
+    }
+    function openPerkModal(idx) {
+      const p = PERKS[idx];
+      document.getElementById('perkModalTitle').textContent = p.name;
+      document.getElementById('perkModalOffer').textContent = p.discount;
+      document.getElementById('perkModalCode').textContent = p.code;
+      openModal('perkModal');
+    }
+    function copyPerkCode() {
+      navigator.clipboard?.writeText(document.getElementById('perkModalCode').textContent);
+      alert('Code copied!');
+    }
+
+    // Gatherings
+    function setMonthFilter(m) {
+      activeMonth = m;
+      document.querySelectorAll('.month-btn').forEach((b) => {
+        const active = b.dataset.month === m;
+        b.className = active
+          ? 'month-btn -mb-[15px] cursor-pointer border-b-2 border-[#205180] pb-3.5 text-xs font-medium text-[#0E1A2B]'
+          : 'month-btn -mb-[15px] cursor-pointer border-b-2 border-transparent pb-3.5 text-xs font-medium text-slate-400 hover:text-slate-700';
+      });
+      renderGatherings();
+    }
+    function renderGatherings() {
+      const list = EVENTS.filter((e) => activeMonth === 'ALL' || e.month === activeMonth);
+      const container = document.getElementById('gatheringsList');
+      container.innerHTML = '';
+      list.forEach((ev) => {
+        const open = expandedEventId === ev.id;
+        const row = document.createElement('div');
+        row.innerHTML = `
+          <button type="button" onclick="expandedEventId = '${open ? '' : ev.id}'; renderGatherings()" class="group flex w-full cursor-pointer items-start gap-5 py-4 text-left">
+            <img class="gpic" alt="" src="assets/venues/${{e1:'els-golf-2',e2:'sexy-fish-1',e3:'sexy-fish-2'}[ev.id]||'clap-hero'}.jpg">
+            <div class="w-11 shrink-0 pt-0.5 tabular-nums">
+              <div class="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#205180]">${ev.month}</div>
+              <div class="font-display text-xl leading-tight font-semibold text-[#0E1A2B]">${ev.day}</div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-display text-[15px] font-semibold text-[#0E1A2B] group-hover:text-[#205180]">${ev.title}</div>
+              <div class="mt-1 text-xs text-slate-500"><span class="mr-4">${ev.venue}</span><span>${ev.time} GST</span></div>
+            </div>
+            <span class="mt-1 text-slate-400 transition-transform ${open ? 'rotate-180 text-[#205180]' : ''}">▾</span>
+          </button>
+          ${open ? `
+            <div class="pb-5 pl-16">
+              <p class="text-sm leading-relaxed text-slate-500">${ev.desc}</p>
+              <div class="mt-3 flex flex-wrap items-center gap-5 text-xs font-medium">
+                <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('0% Club — ' + ev.title)}&location=${encodeURIComponent(ev.venue)}" target="_blank" class="text-[#205180] hover:underline">Google Calendar ↗</a>
+                <button type="button" onclick="alert('Downloads .ics calendar invite in production.')" class="cursor-pointer text-slate-500 hover:text-[#0E1A2B]">Apple / Outlook (.ics)</button>
+              </div>
+            </div>` : ''}`;
+        container.appendChild(row);
+      });
+    }
+
+    // Stripe support controls
+    function setFreq(f) {
+      supportFreq = f;
+      document.getElementById('freqOneOff').className = f === 'one-off' ? 'h-8 cursor-pointer rounded-md bg-white px-3.5 text-xs font-medium text-[#0E1A2B] shadow-xs' : 'h-8 cursor-pointer rounded-md px-3.5 text-xs font-medium text-slate-500 hover:text-slate-800';
+      document.getElementById('freqMonthly').className = f === 'monthly' ? 'h-8 cursor-pointer rounded-md bg-white px-3.5 text-xs font-medium text-[#0E1A2B] shadow-xs' : 'h-8 cursor-pointer rounded-md px-3.5 text-xs font-medium text-slate-500 hover:text-slate-800';
+      updateStripeLabel();
+    }
+    function setAmt(a) {
+      supportAmt = a;
+      document.querySelectorAll('.amt-btn').forEach((b) => {
+        const active = b.dataset.amt === a;
+        b.className = active
+          ? 'amt-btn h-10 cursor-pointer rounded-lg border border-[#205180] bg-[#F2F7FA] text-sm font-medium text-[#205180] tabular-nums'
+          : 'amt-btn h-10 cursor-pointer rounded-lg border border-slate-200 bg-white text-sm font-medium text-[#0E1A2B] tabular-nums hover:border-slate-300';
+      });
+      document.getElementById('customAmtWrap').classList.toggle('hidden', a !== 'Any');
+      updateStripeLabel();
+    }
+    function updateStripeLabel() {
+      const suffix = supportFreq === 'monthly' ? ' / mo' : '';
+      const val = supportAmt === 'Any' ? document.getElementById('customAmtInput').value.trim() : supportAmt;
+      document.getElementById('stripeCtaText').textContent = val ? `Contribute AED ${val}${suffix}` : 'Continue to Stripe';
+    }
+
+    function openModal(id) { const el = document.getElementById(id); el.classList.remove('hidden'); el.classList.add('flex'); }
+    function closeModal(id) { const el = document.getElementById(id); el.classList.add('hidden'); el.classList.remove('flex'); }
+    document.querySelectorAll('.modal-backdrop').forEach((bg) => { bg.addEventListener('click', (e) => { if (e.target === bg) closeModal(bg.id); }); });
+
+    showTab('directory');
+    renderDirectory();
+    renderPerks();
+    renderGatherings();
+  </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="backend.js"></script>
+</body>
+</html>
