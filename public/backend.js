@@ -285,9 +285,13 @@ async function member(){
   rows(db.from('members').select('id,name,role,company,specialism,area,bio,img,open_to_intros,featured')),
   rows(db.from('partners').select('*')),
   rows(db.from('events').select('*').order('starts_on')),
-  rows(db.from('intro_requests').select('to_member,created_at').eq('from_email',(user?.email||'').toLowerCase()))
+  rows(db.from('intro_requests').select('to_member,status,created_at').eq('from_email',(user?.email||'').toLowerCase()))
  ]);
- fill(MEMBERS,m.map(x=>({...x,openToIntros:x.open_to_intros,status:mine.some(i=>i.to_member===x.id)?'requested':undefined})));
+ fill(MEMBERS,m.map(x=>{
+  const reqs=mine.filter(i=>i.to_member===x.id);
+  const status=reqs.some(i=>i.status==='intro_made'||i.status==='introduced')?'intro_made':reqs.length?'requested':undefined;
+  return{...x,openToIntros:x.open_to_intros,status};
+ }));
  fill(PERKS,p.map(x=>({...x,desc:x.description})));
  fill(EVENTS,ev.map(x=>({...x,month:mon(x.starts_on),day:String(+x.starts_on.slice(8)),time:x.at_time,desc:x.description})));
  const start=new Date();start.setDate(1);start.setHours(0,0,0,0);
@@ -365,7 +369,7 @@ async function admin(){
   await load();
   deciding=false;
  };
- window.markIntro=id=>save(db.from('intro_requests').update({status:'introduced',note:document.getElementById('note-'+id)?.value||''}).eq('id',id));
+ window.markIntro=id=>save(db.from('intro_requests').update({status:'intro_made',note:document.getElementById('note-'+id)?.value||''}).eq('id',id));
  window.toggleMember=(id,f)=>{const m=members.find(x=>x.id===id),k=f==='openToIntros'?'open_to_intros':f;save(db.from('members').update({[k]:!m[k]}).eq('id',id))};
  window.addEvent=e=>{e.preventDefault();const v=i=>document.getElementById(i).value;save(db.from('events').insert({title:v('evTitle'),venue:v('evVenue'),starts_on:v('evDate'),at_time:v('evTime')}));e.target.reset()};
  window.deleteEvent=id=>{if(confirm('Remove this gathering?'))save(db.from('events').delete().eq('id',id))};
