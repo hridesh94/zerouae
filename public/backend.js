@@ -35,7 +35,7 @@ if(page==='public'){
    if(error)throw new Error(error.code==='23505'?'An application with this email is already under review.':error.message);
    apply.innerHTML='<h3 class="font-display text-lg font-semibold">Application sent</h3><p class="text-sm text-slate-600">We review each one. You will get an email if you are approved.</p>'}
   catch(err){say(err.message);btn.disabled=false;btn.textContent='Submit application'}};
- // one sign-in screen: every "Sign in" goes straight to it instead of opening a second form first
+ // one sign-in screen: every "Sign in" goes straight to it
  document.querySelectorAll('[onclick*="signInModal"]').forEach(el=>{el.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();location.href='members-area.html'}});
  db.auth.getSession().then(async({data:{session}})=>{
   if(!session)return;
@@ -80,8 +80,8 @@ gate.innerHTML=`<form novalidate>
   <button type="submit" id="gateSendBtn">Send sign-in code</button>
  </div>
  <div id="gateStepCode" class="gate-step" hidden>
-  <label for="gateCode" id="gateCodeLabel">Enter sign-in code</label>
-  <input id="gateCode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter code">
+  <label for="gateCode" id="gateCodeLabel">6-digit code</label>
+  <div class="otp"><input id="gateCode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
   <button type="submit" id="gateVerifyBtn">Verify &amp; sign in</button>
   <div class="gate-links">
    <button type="button" id="gateResendBtn" class="gate-link">Resend code</button>
@@ -138,7 +138,7 @@ const showEmailStep=()=>{
  step='email';
  stepEmail.hidden=false;
  stepCode.hidden=true;
- codeInput.value='';
+ codeInput.value='';form.querySelectorAll('.otp span').forEach(b=>b.textContent='');
  sendBtn.disabled=false;
  sendBtn.textContent='Send sign-in code';
  em.focus();
@@ -150,7 +150,7 @@ const showCodeStep=email=>{
  stepEmail.hidden=true;
  stepCode.hidden=false;
  codeLabel.textContent=`Enter the code sent to ${email}`;
- codeInput.value='';
+ codeInput.value='';form.querySelectorAll('.otp span').forEach(b=>b.textContent='');
  verifyBtn.disabled=false;
  verifyBtn.textContent='Verify & sign in';
  codeInput.focus();
@@ -183,7 +183,7 @@ const sendCode=async(targetEmail)=>{
 
 const verifyCode=async()=>{
  const token=codeInput.value.replace(/\D/g,'');
- if(token.length<6||token.length>8){say('Please enter the sign-in code from your email.');codeInput.focus();return}
+ if(token.length!==6){say('Enter all 6 digits from your email.');codeInput.focus();return}
  verifyBtn.disabled=true;
  verifyBtn.textContent='Verifying…';
  say('');
@@ -204,8 +204,13 @@ form.onsubmit=async e=>{
 };
 
 codeInput.addEventListener('input',()=>{
- codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,8);
+ codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,6);
+ paintBoxes();
+ if(codeInput.value.length===6)form.requestSubmit();
 });
+const boxes=form.querySelectorAll('.otp span');
+function paintBoxes(){boxes.forEach((b,i)=>{b.textContent=codeInput.value[i]||'';b.classList.toggle('on',i===Math.min(codeInput.value.length,5))})}
+['focus','blur'].forEach(t=>codeInput.addEventListener(t,paintBoxes));
 
 resendBtn.addEventListener('click',()=>sendCode(activeEmail));
 backBtn.addEventListener('click',()=>{clearTimeout(cooldownTimer);say('');showEmailStep()});

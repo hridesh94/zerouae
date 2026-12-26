@@ -38,7 +38,6 @@ button[class*="rounded"],a[class*="rounded"][class*="border"],a[class*="rounded"
 .gate p{min-height:1.6em}
 .gate .gate-step{display:grid;gap:12px}
 .gate .gate-step[hidden]{display:none}
-.gate .code-input{text-align:center;letter-spacing:.35em;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
 .gate .gate-links{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
 .gate button.gate-link{min-height:auto;padding:0;background:transparent;color:#205180;font-size:13px;font-weight:600;border-radius:0!important}
 .gate button.gate-link:hover{background:transparent;text-decoration:underline}
@@ -47,5 +46,9 @@ button[class*="rounded"],a[class*="rounded"][class*="border"],a[class*="rounded"
 /* sign-in on narrow phones */
 .gate form,.gate .gate-step{grid-template-columns:minmax(0,1fr)}
 .gate input{width:100%;min-width:0;box-sizing:border-box}
-.gate .code-input::placeholder{letter-spacing:normal;font-weight:400;font-size:15px}
 .gate p{overflow-wrap:anywhere}
+/* six digit boxes over one real input, so paste and autofill still work */
+.gate .otp{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.gate .otp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:text}
+.gate .otp span{display:grid;place-items:center;height:56px;border:1px solid #cbd5e1;border-radius:12px;font-size:24px;font-weight:700;color:#0E1A2B;pointer-events:none}
+.gate .otp input:focus~span.on{border:2px solid #205180}
