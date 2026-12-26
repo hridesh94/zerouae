@@ -359,19 +359,22 @@ async function profile(){
 }
 
 async function admin(){
+ const unesc=s=>String(s??'').replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c));
  let members=[];
  const load=async()=>{
-  const[ap,it,me,ev,pa]=await Promise.all([
+  const[ap,it,me,ad,ev,pa]=await Promise.all([
    rows(db.from('join_requests').select('*').order('created_at',{ascending:false})),
    rows(db.from('intro_requests').select('*')),
-   rows(db.from('members').select('id,name,company,area,open_to_intros,featured')),
+   rows(db.rpc('admin_members')),
+   rows(db.from('admins').select('email,role')),
    rows(db.from('events').select('*').order('starts_on')),
-   rows(db.from('partners').select('*'))
+   rows(db.from('partners').select('*').order('sponsor',{ascending:false}).order('name'))
   ]);
+  const adminByEmail=Object.fromEntries(ad.map(a=>[unesc(a.email).toLowerCase(),a.role]));
   members=me;
   APPLICATIONS=ap.map(a=>({...a,heardFrom:a.heard_from||''}));
   INTROS=it.map(i=>({...i,from:i.from_email,to:me.find(m=>m.id===i.to_member)?.name||'Member'}));
-  MEMBERS=me.map(m=>({...m,openToIntros:m.open_to_intros}));
+  MEMBERS=me.map(m=>({...m,openToIntros:m.open_to_intros,adminRole:adminByEmail[unesc(m.email).toLowerCase()]||null}));
   EVENTS=ev.map(e=>({...e,date:e.starts_on,time:e.at_time}));
   PARTNERS=pa.map(p=>({...p,claims:0}));
   renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
@@ -392,9 +395,66 @@ async function admin(){
  };
  window.markIntro=id=>save(db.from('intro_requests').update({status:'intro_made',note:document.getElementById('note-'+id)?.value||''}).eq('id',id));
  window.toggleMember=(id,f)=>{const m=members.find(x=>x.id===id),k=f==='openToIntros'?'open_to_intros':f;save(db.from('members').update({[k]:!m[k]}).eq('id',id))};
+ window.removeMember=async id=>{
+  const m=members.find(x=>x.id===id);if(!m)return;
+  if(!confirm(`Remove ${unesc(m.name)} from 0% Club? They will lose access immediately.`))return;
+  const{data,error}=await db.functions.invoke('admin-approve',{body:{action:'revoke_member',member_id:id}});
+  if(error||data?.error)alert(data?.error||error?.message||'Could not remove member.');
+  await load();
+ };
  window.addEvent=e=>{e.preventDefault();const v=i=>document.getElementById(i).value;save(db.from('events').insert({title:v('evTitle'),venue:v('evVenue'),starts_on:v('evDate'),at_time:v('evTime')}));e.target.reset()};
  window.deleteEvent=id=>{if(confirm('Remove this gathering?'))save(db.from('events').delete().eq('id',id))};
  window.toggleSponsor=id=>save(db.from('partners').update({sponsor:!PARTNERS.find(p=>p.id===id).sponsor}).eq('id',id));
+ const $=id=>document.getElementById(id);
+ window.cancelPartnerEdit=()=>{
+  const f=$('partnerForm');if(f)f.reset();
+  if($('paId'))$('paId').value='';
+  if($('partnerFormTitle'))$('partnerFormTitle').textContent='Add partner';
+  if($('paSaveBtn'))$('paSaveBtn').textContent='Add partner';
+  if($('paCancelBtn'))$('paCancelBtn').classList.add('hidden');
+ };
+ window.editPartner=id=>{
+  const p=PARTNERS.find(x=>x.id===id);if(!p)return;
+  $('paId').value=p.id;
+  $('paName').value=unesc(p.name);
+  $('paCategory').value=unesc(p.category);
+  $('paDiscount').value=unesc(p.discount);
+  $('paCode').value=unesc(p.code);
+  $('paDesc').value=unesc(p.description);
+  $('paSponsor').checked=!!p.sponsor;
+  const imgVal=unesc(p.img);
+  if(imgVal&&![...$('paImg').options].some(o=>o.value===imgVal)){
+   const opt=document.createElement('option');opt.value=imgVal;opt.textContent=imgVal;
+   $('paImg').append(opt);
+  }
+  if(imgVal)$('paImg').value=imgVal;
+  $('partnerFormTitle').textContent='Edit partner';
+  $('paSaveBtn').textContent='Save changes';
+  $('paCancelBtn').classList.remove('hidden');
+  $('partnerForm').scrollIntoView({behavior:'smooth',block:'nearest'});
+ };
+ window.savePartner=async e=>{
+  e.preventDefault();
+  const id=$('paId').value.trim();
+  const payload={
+   name:$('paName').value.trim(),
+   category:$('paCategory').value.trim(),
+   discount:$('paDiscount').value.trim(),
+   code:$('paCode').value.trim().toUpperCase(),
+   description:$('paDesc').value.trim(),
+   img:$('paImg').value,
+   sponsor:$('paSponsor').checked
+  };
+  if(!payload.name||!payload.discount||!payload.code)return;
+  const ok=await run(id?db.from('partners').update(payload).eq('id',id):db.from('partners').insert(payload));
+  if(ok){cancelPartnerEdit();await load()}
+ };
+ window.deletePartner=async id=>{
+  const p=PARTNERS.find(x=>x.id===id);
+  if(!confirm(`Remove ${unesc(p?.name||'this partner')}?`))return;
+  if($('paId')?.value===id)cancelPartnerEdit();
+  await save(db.from('partners').delete().eq('id',id));
+ };
  await load();
 }
 
