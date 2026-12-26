@@ -14,6 +14,7 @@ main [class*="rounded-xl"],main [class*="rounded-lg"][class*="border"],[id$="Mod
 .date{width:58px;padding:8px 0;border-radius:14px;background:#205180;color:#fff;text-align:center;font-size:12px}
 .date b{display:block;font:700 22px/1.1 Merriweather,serif}
 .gate{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:#F6F8FA}
+.gate.gate-soft{top:84px;z-index:30}
 .gate form{width:min(400px,100%);display:grid;gap:12px;padding:32px;border-radius:24px;background:#fff}
 .gate img{height:32px;margin-bottom:12px}
 .gate h1{font:600 24px Merriweather,serif;color:#0E1A2B}

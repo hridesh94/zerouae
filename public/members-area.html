@@ -196,10 +196,8 @@
       <div class="mx-auto max-w-2xl rounded-xl border border-slate-200/80 bg-white p-6 sm:p-8">
         <div class="mb-4 flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-200/80 pb-3.5">
           <h1 class="font-display text-2xl font-semibold text-[#0E1A2B]">Upcoming gatherings</h1>
-          <div class="flex items-center gap-4">
+          <div id="monthFilters" class="flex items-center gap-4">
             <button type="button" data-month="ALL" onclick="setMonthFilter('ALL')" class="month-btn -mb-[15px] cursor-pointer border-b-2 border-[#205180] pb-3.5 text-xs font-medium text-[#0E1A2B]">All</button>
-            <button type="button" data-month="JAN" onclick="setMonthFilter('JAN')" class="month-btn -mb-[15px] cursor-pointer border-b-2 border-transparent pb-3.5 text-xs font-medium text-slate-400 hover:text-slate-700">Jan</button>
-            <button type="button" data-month="FEB" onclick="setMonthFilter('FEB')" class="month-btn -mb-[15px] cursor-pointer border-b-2 border-transparent pb-3.5 text-xs font-medium text-slate-400 hover:text-slate-700">Feb</button>
           </div>
         </div>
         <div id="gatheringsList" class="divide-y divide-slate-100"></div>
@@ -277,7 +275,7 @@
     let activeIntroTarget = null;
     let remainingIntros = 4;
     let activeMonth = 'ALL';
-    let expandedEventId = 'e1';
+    let expandedEventId = '';
     let supportFreq = 'one-off';
     let supportAmt = '150';
 
@@ -405,17 +403,28 @@
     }
 
     // Gatherings
+    function renderMonthFilters() {
+      const wrap = document.getElementById('monthFilters');
+      if (!wrap) return;
+      const seen = new Set();
+      const months = [];
+      EVENTS.forEach((e) => {
+        const key = (e.month || '').toUpperCase();
+        if (key && !seen.has(key)) { seen.add(key); months.push({ key, label: e.month }); }
+      });
+      if (activeMonth !== 'ALL' && !seen.has(activeMonth)) activeMonth = 'ALL';
+      const items = [{ key: 'ALL', label: 'All' }, ...months];
+      wrap.innerHTML = items.map(({ key, label }) => {
+        const active = activeMonth === key;
+        return `<button type="button" data-month="${key}" onclick="setMonthFilter('${key}')" class="month-btn -mb-[15px] cursor-pointer border-b-2 pb-3.5 text-xs font-medium ${active ? 'border-[#205180] text-[#0E1A2B]' : 'border-transparent text-slate-400 hover:text-slate-700'}">${label}</button>`;
+      }).join('');
+    }
     function setMonthFilter(m) {
       activeMonth = m;
-      document.querySelectorAll('.month-btn').forEach((b) => {
-        const active = b.dataset.month === m;
-        b.className = active
-          ? 'month-btn -mb-[15px] cursor-pointer border-b-2 border-[#205180] pb-3.5 text-xs font-medium text-[#0E1A2B]'
-          : 'month-btn -mb-[15px] cursor-pointer border-b-2 border-transparent pb-3.5 text-xs font-medium text-slate-400 hover:text-slate-700';
-      });
       renderGatherings();
     }
     function renderGatherings() {
+      renderMonthFilters();
       const list = EVENTS.filter((e) => activeMonth === 'ALL' || e.month.toUpperCase() === activeMonth);
       const container = document.getElementById('gatheringsList');
       container.innerHTML = '';
@@ -424,7 +433,7 @@
         const open = expandedEventId === ev.id;
         const row = document.createElement('div');
         row.innerHTML = `
-          <button type="button" onclick="expandedEventId = '${open ? '' : ev.id}'; renderGatherings()" class="group flex w-full cursor-pointer items-center gap-4 py-4 text-left">
+          <button type="button" onclick="expandedEventId = '${open ? '' : ev.id}'; renderGatherings()" aria-expanded="${open}" class="group flex w-full cursor-pointer items-center gap-4 py-4 text-left">
             <img class="gpic" alt="" src="assets/venues/${pic}.jpg">
             <div class="w-11 shrink-0 pt-0.5 tabular-nums">
               <div class="text-xs font-semibold text-[#205180]">${ev.month}</div>
@@ -434,7 +443,7 @@
               <div class="font-display text-base font-semibold text-[#0E1A2B] group-hover:text-[#205180]">${ev.title}</div>
               <div class="mt-1 text-xs text-slate-500"><span class="mr-4">${ev.venue}</span><span>${ev.time} GST</span></div>
             </div>
-            <span class="mt-1 text-slate-400 transition-transform ${open ? 'rotate-180 text-[#205180]' : ''}">▾</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0 text-slate-500 transition-transform group-hover:text-[#205180] ${open ? 'rotate-180 text-[#205180]' : ''}"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           ${open ? `
             <div class="pb-5">
