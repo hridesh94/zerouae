@@ -66,11 +66,32 @@
       
     </div>
 
-    <!-- KPI STRIP -->
-    
+    <!-- SUMMARY STRIP -->
+    <div id="adminSummaryStrip" class="mb-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <button type="button" onclick="switchAdminTab('notifications')" class="kpi-card cursor-pointer border border-slate-200 bg-white p-4 transition hover:border-slate-300">
+        <div class="text-xs font-medium text-slate-500">Needs attention</div>
+        <div id="kpiActions" class="mt-1 font-display text-2xl font-semibold tabular-nums text-[#0E1A2B]">0</div>
+      </button>
+      <button type="button" onclick="switchAdminTab('members')" class="kpi-card cursor-pointer border border-slate-200 bg-white p-4 transition hover:border-slate-300">
+        <div class="text-xs font-medium text-slate-500">Members</div>
+        <div id="kpiMembers" class="mt-1 font-display text-2xl font-semibold tabular-nums text-[#0E1A2B]">0</div>
+      </button>
+      <button type="button" onclick="switchAdminTab('events')" class="kpi-card cursor-pointer border border-slate-200 bg-white p-4 transition hover:border-slate-300">
+        <div class="text-xs font-medium text-slate-500">Gatherings</div>
+        <div class="mt-1 flex items-baseline gap-2">
+          <span id="kpiEvents" class="font-display text-2xl font-semibold tabular-nums text-[#0E1A2B]">0</span>
+          <span id="kpiGoing" class="hidden text-xs font-medium text-[#1D6B41] tabular-nums"></span>
+        </div>
+      </button>
+      <button type="button" onclick="switchAdminTab('partners')" class="kpi-card cursor-pointer border border-slate-200 bg-white p-4 transition hover:border-slate-300">
+        <div class="text-xs font-medium text-slate-500">Partners</div>
+        <div id="kpiPartners" class="mt-1 font-display text-2xl font-semibold tabular-nums text-[#0E1A2B]">0</div>
+      </button>
+    </div>
 
     <!-- UNDERLINE ADMIN TABS -->
     <div class="mb-7 flex gap-6 overflow-x-auto border-b border-slate-200">
+      <button type="button" data-tab="notifications" onclick="switchAdminTab('notifications')" class="admin-tab inline-flex items-center gap-2 whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition">Notifications <span id="notifTabBadge" class="hidden rounded-full bg-[#205180] px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">0</span></button>
       <button type="button" data-tab="apps" onclick="switchAdminTab('apps')" class="admin-tab whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition">Applications</button>
       <button type="button" data-tab="intros" onclick="switchAdminTab('intros')" class="admin-tab whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition">Intro requests</button>
       <button type="button" data-tab="members" onclick="switchAdminTab('members')" class="admin-tab whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition">Members</button>
@@ -79,8 +100,11 @@
       <button type="button" data-tab="settings" onclick="switchAdminTab('settings')" class="admin-tab whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition">Settings</button>
     </div>
 
+    <!-- ==================== TAB 0: NOTIFICATIONS (PRIORITY ACTIONS) ==================== -->
+    <section id="panel-notifications" class="admin-panel space-y-6"></section>
+
     <!-- ==================== TAB 1: APPLICATIONS ==================== -->
-    <section id="panel-apps" class="admin-panel space-y-3"></section>
+    <section id="panel-apps" class="admin-panel hidden space-y-3"></section>
 
     <!-- ==================== TAB 2: INTRO REQUESTS ==================== -->
     <section id="panel-intros" class="admin-panel hidden space-y-4"></section>
@@ -261,6 +285,8 @@
 
     let PARTNERS = [];
 
+    let ENQUIRIES = [];
+
     let calYear = 2027, calMonth = 0; // Jan 2027
 
     function switchAdminTab(name) {
@@ -273,6 +299,112 @@
         b.classList.toggle('border-transparent', !active);
         b.classList.toggle('text-slate-500', !active);
       });
+    }
+
+    function renderSummary() {
+      const pendingApps = APPLICATIONS.filter((a) => a.status === 'pending').length;
+      const openIntros = INTROS.filter((i) => i.status === 'requested').length;
+      const openEnquiries = ENQUIRIES.length;
+      const totalActions = pendingApps + openIntros + openEnquiries;
+      const totalGoing = EVENTS.reduce((sum, e) => sum + ((e.going && e.going.length) || 0), 0);
+
+      const actEl = document.getElementById('kpiActions');
+      if (actEl) {
+        actEl.textContent = String(totalActions);
+        actEl.classList.toggle('text-[#205180]', totalActions > 0);
+        actEl.classList.toggle('text-[#0E1A2B]', totalActions === 0);
+      }
+      const memEl = document.getElementById('kpiMembers');
+      if (memEl) memEl.textContent = String(MEMBERS.length);
+      const evEl = document.getElementById('kpiEvents');
+      if (evEl) evEl.textContent = String(EVENTS.length);
+      const goEl = document.getElementById('kpiGoing');
+      if (goEl) {
+        goEl.textContent = totalGoing ? `${totalGoing} going` : '';
+        goEl.classList.toggle('hidden', !totalGoing);
+      }
+      const paEl = document.getElementById('kpiPartners');
+      if (paEl) paEl.textContent = String(PARTNERS.length);
+
+      const badge = document.getElementById('notifTabBadge');
+      if (badge) {
+        badge.textContent = String(totalActions);
+        badge.classList.toggle('hidden', totalActions === 0);
+      }
+    }
+
+    function renderNotifications() {
+      const el = document.getElementById('panel-notifications');
+      if (!el) return;
+      const pendingApps = APPLICATIONS.filter((a) => a.status === 'pending');
+      const openIntros = INTROS.filter((i) => i.status === 'requested');
+      const openEnquiries = ENQUIRIES;
+
+      if (!pendingApps.length && !openIntros.length && !openEnquiries.length) {
+        el.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">All caught up. No pending applications, intro requests, or partner enquiries.</div>';
+        return;
+      }
+
+      const blocks = [];
+
+      if (pendingApps.length) {
+        blocks.push(`
+          <div class="space-y-3">
+            <h2 class="font-display text-base font-semibold text-[#0E1A2B]">Pending applications (${pendingApps.length})</h2>
+            ${pendingApps.map((a) => `
+              <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+                <div class="min-w-0 flex-1">
+                  <div class="font-display text-base font-semibold text-[#0E1A2B]">${a.name}</div>
+                  <div class="mt-0.5 text-xs text-slate-500">${[a.role, a.company].filter(Boolean).join(', ')}${a.linkedin ? ` <a class="ml-3 underline" href="${a.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn</a>` : ''}<span class="ml-3">${a.email}</span></div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="decideApp('${a.id}','declined')" class="h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-600 hover:bg-slate-50">Decline</button>
+                  <button type="button" onclick="decideApp('${a.id}','approved')" class="h-9 cursor-pointer rounded-lg bg-[#205180] px-4 text-xs font-medium text-white hover:bg-[#183F65]">Approve member</button>
+                </div>
+              </div>`).join('')}
+          </div>`);
+      }
+
+      if (openIntros.length) {
+        blocks.push(`
+          <div class="space-y-3">
+            <h2 class="font-display text-base font-semibold text-[#0E1A2B]">Warm intro requests (${openIntros.length})</h2>
+            ${openIntros.map((item) => `
+              <div class="rounded-xl border border-slate-200 bg-white p-5">
+                <div class="font-display text-base font-semibold text-[#0E1A2B]">${item.from} → ${item.to}</div>
+                <p class="mt-1.5 text-sm text-slate-600">${item.reason}</p>
+                <div class="mt-3.5 flex flex-col gap-2.5 sm:flex-row">
+                  <input id="notif-note-${item.id}" type="text" placeholder="Optional admin note..." class="h-9 flex-1 rounded-lg border border-slate-200 px-3 text-xs focus:border-[#205180] focus:outline-none" />
+                  <button type="button" onclick="markIntro('${item.id}','notif-note-${item.id}')" class="h-9 cursor-pointer whitespace-nowrap rounded-lg bg-[#205180] px-4 text-xs font-medium text-white hover:bg-[#183F65]">Mark intro made</button>
+                </div>
+              </div>`).join('')}
+          </div>`);
+      }
+
+      if (openEnquiries.length) {
+        blocks.push(`
+          <div class="space-y-3">
+            <h2 class="font-display text-base font-semibold text-[#0E1A2B]">Partner enquiries (${openEnquiries.length})</h2>
+            ${openEnquiries.map((q) => `
+              <div class="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+                <div class="min-w-0 flex-1">
+                  <div class="font-display text-base font-semibold text-[#0E1A2B]">${q.venue || q.name || 'Partner enquiry'}</div>
+                  <div class="mt-0.5 text-xs text-slate-500">${q.name ? `<span class="mr-3">${q.name}</span>` : ''}${q.email ? `<a href="mailto:${q.email}" class="underline hover:text-[#205180]">${q.email}</a>` : ''}</div>
+                  ${q.details ? `<p class="mt-2 text-sm text-slate-600">${q.details}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  ${q.email ? `<a href="mailto:${q.email}" class="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-[#0E1A2B] hover:bg-slate-50">Reply</a>` : ''}
+                  <button type="button" onclick="dismissEnquiry('${q.id}')" class="h-9 cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-600 hover:bg-slate-50">Dismiss</button>
+                </div>
+              </div>`).join('')}
+          </div>`);
+      }
+
+      el.innerHTML = blocks.join('');
+    }
+    function dismissEnquiry(id) {
+      ENQUIRIES = ENQUIRIES.filter((q) => q.id !== id);
+      renderSummary(); renderNotifications();
     }
 
     function renderApps() {
@@ -320,12 +452,12 @@
             </div>` : item.note ? `<p class="mt-2 text-xs text-slate-400">Note: ${item.note}</p>` : ''}
         </div>`).join('');
     }
-    function markIntro(id) {
+    function markIntro(id, noteId) {
       const item = INTROS.find((i) => i.id === id);
       if (item) {
         item.status = 'intro_made';
-        item.note = document.getElementById('note-' + id)?.value || '';
-      } renderIntros();
+        item.note = document.getElementById(noteId || ('note-' + id))?.value || '';
+      } renderSummary(); renderNotifications(); renderIntros();
     }
 
     function renderMembers() {
@@ -471,7 +603,9 @@
       alert(`Copied invite link with code ${code}`);
     }
 
-    switchAdminTab('apps');
+    switchAdminTab('notifications');
+    renderSummary();
+    renderNotifications();
     renderApps();
     renderIntros();
     renderMembers();

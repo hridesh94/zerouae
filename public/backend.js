@@ -405,14 +405,15 @@ async function admin(){
 
  let members=[];
  const load=async()=>{
-  const[ap,it,me,ad,ev,rv,pa]=await Promise.all([
+  const[ap,it,me,ad,ev,rv,pa,eq]=await Promise.all([
    rows(db.from('join_requests').select('*').order('created_at',{ascending:false})),
    rows(db.from('intro_requests').select('*')),
    rows(db.rpc('admin_members')),
    rows(db.from('admins').select('email,role')),
    rows(db.from('events').select('*').order('starts_on')),
    rows(db.from('event_rsvps').select('event_id,member_email,status')),
-   rows(db.from('partners').select('*').order('sponsor',{ascending:false}).order('name'))
+   rows(db.from('partners').select('*').order('sponsor',{ascending:false}).order('name')),
+   rows(db.from('partner_enquiries').select('*').order('created_at',{ascending:false}))
   ]);
   const adminByEmail=Object.fromEntries(ad.map(a=>[unesc(a.email).toLowerCase(),a.role]));
   const nameByEmail=Object.fromEntries(me.map(m=>[unesc(m.email).toLowerCase(),m.name]));
@@ -426,7 +427,8 @@ async function admin(){
    return{...e,date:e.starts_on,time:e.at_time,img:e.img||'',going:who('going'),interested:who('interested')};
   });
   PARTNERS=pa.map(p=>({...p,claims:0}));
-  renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
+  ENQUIRIES=eq;
+  renderSummary();renderNotifications();renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
  };
  const save=async q=>{await run(q);await load()};
  let deciding=false;
@@ -442,7 +444,8 @@ async function admin(){
   await load();
   deciding=false;
  };
- window.markIntro=id=>save(db.from('intro_requests').update({status:'intro_made',note:document.getElementById('note-'+id)?.value||''}).eq('id',id));
+ window.markIntro=(id,noteId)=>save(db.from('intro_requests').update({status:'intro_made',note:document.getElementById(noteId||('note-'+id))?.value||''}).eq('id',id));
+ window.dismissEnquiry=id=>{if(confirm('Dismiss this partner enquiry?'))save(db.from('partner_enquiries').delete().eq('id',id))};
  window.toggleMember=(id,f)=>{const m=members.find(x=>x.id===id),k=f==='openToIntros'?'open_to_intros':f;save(db.from('members').update({[k]:!m[k]}).eq('id',id))};
  window.removeMember=async id=>{
   const m=members.find(x=>x.id===id);if(!m)return;
