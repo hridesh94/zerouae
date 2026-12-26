@@ -243,6 +243,41 @@ async function member(){
  window.submitIntro=async e=>{e.preventDefault();const t=activeIntroTarget;if(!t)return;
   if(await run(db.from('intro_requests').insert({to_member:t.id,reason:document.getElementById('introReason').value}))){t.status='requested';remainingIntros--;document.getElementById('introQuotaText').textContent=`${remainingIntros} of 5 warm intros remaining this month`;closeModal('introModal');renderDirectory()}};
  renderDirectory();renderPerks();renderGatherings();
+ await profile();
+ qrCodes();
+}
+
+function qrCodes(){
+ const open=window.openPerkModal;
+ window.openPerkModal=i=>{open(i);const box=document.getElementById('perkQr');box.textContent='';
+  if(typeof qrcode!=='function'){box.textContent='QR could not load. Show the code below.';return}
+  const q=qrcode(0,'M');q.addData(PERKS[i].code.replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c)));q.make();
+  box.innerHTML=q.createSvgTag({scalable:true,margin:2})};
+}
+
+async function profile(){
+ const $=id=>document.getElementById(id),form=$('profileForm');if(!form)return;
+ const{data:me}=await db.rpc('my_profile');
+ let photo=null;
+ const headerImg=document.querySelector('header [onclick*="profileModal"] img');
+ const show=src=>{$('pfPreview').src=src;if(headerImg){headerImg.src=src;headerImg.style.cssText='width:28px;height:28px;border-radius:99px;object-fit:cover'}};
+ if(me?.id){$('pfName').value=me.name||'';$('pfRole').value=me.role||'';$('pfCompany').value=me.company||'';$('pfBio').value=me.bio||'';show(me.img||'assets/palm-icon.png')}
+ $('pfPhoto').onchange=async e=>{const file=e.target.files[0];if(!file)return;
+  try{const bmp=await createImageBitmap(file),side=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=512;
+   c.getContext('2d').drawImage(bmp,(bmp.width-side)/2,(bmp.height-side)/2,side,side,0,0,512,512);
+   photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));$('pfPreview').src=URL.createObjectURL(photo);$('pfStatus').textContent=''}
+  catch{$('pfStatus').textContent='That image could not be read. Use a JPG or PNG.'}};
+ form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Saving…';$('pfStatus').textContent='';
+  try{let url=null;
+   if(photo){const{data:{user}}=await db.auth.getUser(),path=`${user.id}/${Date.now()}.jpg`,bucket=db.storage.from('avatars');
+    const{data:old}=await bucket.list(user.id);
+    const{error}=await bucket.upload(path,photo,{contentType:'image/jpeg'});if(error)throw error;
+    url=bucket.getPublicUrl(path).data.publicUrl;
+    var stale=(old||[]).map(f=>`${user.id}/${f.name}`)}
+   const{error}=await db.rpc('save_my_profile',{p_name:$('pfName').value,p_role:$('pfRole').value,p_company:$('pfCompany').value,p_bio:$('pfBio').value,p_img:url});if(error)throw error;
+   if(stale?.length)await db.storage.from('avatars').remove(stale);
+   location.reload()}
+  catch(err){$('pfStatus').textContent=err.message;btn.disabled=false;btn.textContent='Save profile'}};
 }
 
 async function admin(){
@@ -264,7 +299,10 @@ async function admin(){
   renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
  };
  const save=async q=>{await run(q);await load()};
+ let deciding=false;
  window.decideApp=async(id,status)=>{
+  if(deciding)return;deciding=true;
+  const buttons=[...document.querySelectorAll('[onclick^="decideApp"]')];buttons.forEach(b=>{b.disabled=true;b.style.opacity=.5});
   const{data,error}=await db.functions.invoke('admin-approve',{body:{action:'decide_application',id,status}});
   if(error||data?.error){
    alert(data?.error||error?.message||'Could not update application.');
@@ -272,6 +310,7 @@ async function admin(){
    alert('Member approved, but the welcome email could not be sent yet: '+data.email_error);
   }
   await load();
+  deciding=false;
  };
  window.markIntro=id=>save(db.from('intro_requests').update({status:'introduced',note:document.getElementById('note-'+id)?.value||''}).eq('id',id));
  window.toggleMember=(id,f)=>{const m=members.find(x=>x.id===id),k=f==='openToIntros'?'open_to_intros':f;save(db.from('members').update({[k]:!m[k]}).eq('id',id))};
