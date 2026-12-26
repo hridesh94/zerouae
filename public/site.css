@@ -24,7 +24,7 @@ main [class*="rounded-xl"],main [class*="rounded-lg"][class*="border"],[id$="Mod
 .gate p{font-size:14px;color:#334155}
 /* one shape for every button */
 button[class*="rounded"],a[class*="rounded"][class*="border"],a[class*="rounded"][class*="bg-"],div[class*="rounded-lg"]:has(>button+button){border-radius:99px!important}
-#gatheringsList button,button[class*="text-left"]{border-radius:0!important}
+#gatheringsList>div>button,button[class*="text-left"]{border-radius:0!important}
 /* type scale: nothing under 13px, body 16px */
 .text-xs{font-size:13px!important;line-height:1.6}
 .text-sm{font-size:15px!important;line-height:1.65}

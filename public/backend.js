@@ -302,24 +302,36 @@ db.auth.onAuthStateChange((_event,session)=>{
 
 async function member(){
  const{data:{user}}=await db.auth.getUser();
- const[m,p,ev,mine]=await Promise.all([
+ const myEmail=(user?.email||'').toLowerCase();
+ const[m,p,ev,mine,rsvps]=await Promise.all([
   rows(db.from('members').select('id,name,role,company,specialism,area,bio,img,open_to_intros,featured')),
   rows(db.from('partners').select('*')),
   rows(db.from('events').select('*').order('starts_on')),
-  rows(db.from('intro_requests').select('to_member,status,created_at').eq('from_email',(user?.email||'').toLowerCase()))
+  rows(db.from('intro_requests').select('to_member,status,created_at').eq('from_email',myEmail)),
+  rows(db.from('event_rsvps').select('event_id,status').eq('member_email',myEmail))
  ]);
+ const rsvpByEvent=Object.fromEntries(rsvps.map(r=>[r.event_id,r.status]));
  fill(MEMBERS,m.map(x=>{
   const reqs=mine.filter(i=>i.to_member===x.id);
   const status=reqs.some(i=>i.status==='intro_made'||i.status==='introduced')?'intro_made':reqs.length?'requested':undefined;
   return{...x,openToIntros:x.open_to_intros,status};
  }));
  fill(PERKS,p.map(x=>({...x,desc:x.description})));
- fill(EVENTS,ev.map(x=>({...x,month:mon(x.starts_on),day:String(+x.starts_on.slice(8)),time:x.at_time,desc:x.description})));
+ fill(EVENTS,ev.map(x=>({...x,month:mon(x.starts_on),day:String(+x.starts_on.slice(8)),time:x.at_time,desc:x.description,img:x.img||'',rsvp:rsvpByEvent[x.id]||null})));
  const start=new Date();start.setDate(1);start.setHours(0,0,0,0);
  remainingIntros=Math.max(0,5-mine.filter(i=>new Date(i.created_at)>=start).length);
  document.getElementById('introQuotaText').textContent=`${remainingIntros} of 5 warm intros remaining this month`;
  window.submitIntro=async e=>{e.preventDefault();const t=activeIntroTarget;if(!t)return;
   if(await run(db.from('intro_requests').insert({to_member:t.id,reason:document.getElementById('introReason').value}))){t.status='requested';remainingIntros--;document.getElementById('introQuotaText').textContent=`${remainingIntros} of 5 warm intros remaining this month`;closeModal('introModal');renderDirectory()}};
+ window.setRsvp=async(eventId,status)=>{
+  const evObj=EVENTS.find(e=>e.id===eventId);if(!evObj)return;
+  const prev=evObj.rsvp,next=prev===status?null:status;
+  evObj.rsvp=next;renderGatherings();
+  const ok=await run(next
+   ?db.from('event_rsvps').upsert({event_id:eventId,member_email:myEmail,status:next,updated_at:new Date().toISOString()},{onConflict:'event_id,member_email'})
+   :db.from('event_rsvps').delete().eq('event_id',eventId).eq('member_email',myEmail));
+  if(!ok){evObj.rsvp=prev;renderGatherings()}
+ };
  renderDirectory();renderPerks();renderGatherings();
  await profile();
  qrCodes();
@@ -360,22 +372,59 @@ async function profile(){
 
 async function admin(){
  const unesc=s=>String(s??'').replace(/&#(\d+);/g,(_,c)=>String.fromCharCode(c));
+ const $=id=>document.getElementById(id);
+ const prepareVenueBlob=async file=>{
+  const bmp=await createImageBitmap(file);
+  const scale=Math.min(1,1200/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(bmp.width*scale));
+  c.height=Math.max(1,Math.round(bmp.height*scale));
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('Could not process image')),'image/jpeg',.85));
+ };
+ const uploadVenuePhoto=async(blob,folder)=>{
+  const path=`${folder}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const bucket=db.storage.from('venues');
+  const{error}=await bucket.upload(path,blob,{contentType:'image/jpeg'});
+  if(error)throw error;
+  return bucket.getPublicUrl(path).data.publicUrl;
+ };
+ let evPhotoBlob=null,paPhotoBlob=null;
+ const bindPhoto=(fileId,selectId,previewId,statusId,setBlob)=>{
+  const fi=$(fileId),sel=$(selectId),prev=$(previewId),st=$(statusId);
+  if(sel&&prev)sel.onchange=()=>{if(!fi?.files?.length)prev.src=sel.value};
+  if(fi)fi.onchange=async e=>{
+   const file=e.target.files[0];
+   if(!file){setBlob(null);if(prev&&sel)prev.src=sel.value;if(st)st.textContent='';return}
+   try{const b=await prepareVenueBlob(file);setBlob(b);if(prev)prev.src=URL.createObjectURL(b);if(st)st.textContent=''}
+   catch{setBlob(null);fi.value='';if(st)st.textContent='Could not read that image. Use a JPG, PNG, or WebP.'}
+  };
+ };
+ bindPhoto('evPhotoFile','evImg','evPhotoPreview','evPhotoStatus',b=>{evPhotoBlob=b});
+ bindPhoto('paPhotoFile','paImg','paPhotoPreview','paPhotoStatus',b=>{paPhotoBlob=b});
+
  let members=[];
  const load=async()=>{
-  const[ap,it,me,ad,ev,pa]=await Promise.all([
+  const[ap,it,me,ad,ev,rv,pa]=await Promise.all([
    rows(db.from('join_requests').select('*').order('created_at',{ascending:false})),
    rows(db.from('intro_requests').select('*')),
    rows(db.rpc('admin_members')),
    rows(db.from('admins').select('email,role')),
    rows(db.from('events').select('*').order('starts_on')),
+   rows(db.from('event_rsvps').select('event_id,member_email,status')),
    rows(db.from('partners').select('*').order('sponsor',{ascending:false}).order('name'))
   ]);
   const adminByEmail=Object.fromEntries(ad.map(a=>[unesc(a.email).toLowerCase(),a.role]));
+  const nameByEmail=Object.fromEntries(me.map(m=>[unesc(m.email).toLowerCase(),m.name]));
   members=me;
   APPLICATIONS=ap.map(a=>({...a,heardFrom:a.heard_from||''}));
   INTROS=it.map(i=>({...i,from:i.from_email,to:me.find(m=>m.id===i.to_member)?.name||'Member'}));
   MEMBERS=me.map(m=>({...m,openToIntros:m.open_to_intros,adminRole:adminByEmail[unesc(m.email).toLowerCase()]||null}));
-  EVENTS=ev.map(e=>({...e,date:e.starts_on,time:e.at_time}));
+  EVENTS=ev.map(e=>{
+   const mine=rv.filter(r=>r.event_id===e.id);
+   const who=s=>mine.filter(r=>r.status===s).map(r=>nameByEmail[unesc(r.member_email).toLowerCase()]||r.member_email);
+   return{...e,date:e.starts_on,time:e.at_time,img:e.img||'',going:who('going'),interested:who('interested')};
+  });
   PARTNERS=pa.map(p=>({...p,claims:0}));
   renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
  };
@@ -402,19 +451,46 @@ async function admin(){
   if(error||data?.error)alert(data?.error||error?.message||'Could not remove member.');
   await load();
  };
- window.addEvent=e=>{e.preventDefault();const v=i=>document.getElementById(i).value;save(db.from('events').insert({title:v('evTitle'),venue:v('evVenue'),starts_on:v('evDate'),at_time:v('evTime')}));e.target.reset()};
+ window.addEvent=async e=>{
+  e.preventDefault();
+  const btn=$('evSaveBtn'),st=$('evPhotoStatus');
+  if(btn){btn.disabled=true;btn.textContent='Saving…'}
+  if(st)st.textContent='';
+  try{
+   const img=evPhotoBlob?await uploadVenuePhoto(evPhotoBlob,'events'):($('evImg')?.value||'');
+   const ok=await run(db.from('events').insert({
+    title:$('evTitle').value.trim(),
+    venue:$('evVenue').value.trim(),
+    starts_on:$('evDate').value,
+    at_time:$('evTime').value.trim(),
+    description:($('evDesc')?.value||'').trim(),
+    img
+   }));
+   if(ok){
+    e.target.reset();evPhotoBlob=null;
+    if($('evPhotoPreview')&&$('evImg'))$('evPhotoPreview').src=$('evImg').value;
+    await load();
+   }
+  }catch(err){if(st)st.textContent=err.message||'Could not upload photo.'}
+  finally{if(btn){btn.disabled=false;btn.textContent='Save gathering'}}
+ };
  window.deleteEvent=id=>{if(confirm('Remove this gathering?'))save(db.from('events').delete().eq('id',id))};
  window.toggleSponsor=id=>save(db.from('partners').update({sponsor:!PARTNERS.find(p=>p.id===id).sponsor}).eq('id',id));
- const $=id=>document.getElementById(id);
  window.cancelPartnerEdit=()=>{
   const f=$('partnerForm');if(f)f.reset();
+  paPhotoBlob=null;
   if($('paId'))$('paId').value='';
+  if($('paPhotoPreview')&&$('paImg'))$('paPhotoPreview').src=$('paImg').value;
+  if($('paPhotoStatus'))$('paPhotoStatus').textContent='';
   if($('partnerFormTitle'))$('partnerFormTitle').textContent='Add partner';
   if($('paSaveBtn'))$('paSaveBtn').textContent='Add partner';
   if($('paCancelBtn'))$('paCancelBtn').classList.add('hidden');
  };
  window.editPartner=id=>{
   const p=PARTNERS.find(x=>x.id===id);if(!p)return;
+  paPhotoBlob=null;
+  if($('paPhotoFile'))$('paPhotoFile').value='';
+  if($('paPhotoStatus'))$('paPhotoStatus').textContent='';
   $('paId').value=p.id;
   $('paName').value=unesc(p.name);
   $('paCategory').value=unesc(p.category);
@@ -424,10 +500,10 @@ async function admin(){
   $('paSponsor').checked=!!p.sponsor;
   const imgVal=unesc(p.img);
   if(imgVal&&![...$('paImg').options].some(o=>o.value===imgVal)){
-   const opt=document.createElement('option');opt.value=imgVal;opt.textContent=imgVal;
+   const opt=document.createElement('option');opt.value=imgVal;opt.textContent='Uploaded photo';
    $('paImg').append(opt);
   }
-  if(imgVal)$('paImg').value=imgVal;
+  if(imgVal){$('paImg').value=imgVal;if($('paPhotoPreview'))$('paPhotoPreview').src=imgVal}
   $('partnerFormTitle').textContent='Edit partner';
   $('paSaveBtn').textContent='Save changes';
   $('paCancelBtn').classList.remove('hidden');
@@ -435,19 +511,26 @@ async function admin(){
  };
  window.savePartner=async e=>{
   e.preventDefault();
-  const id=$('paId').value.trim();
-  const payload={
-   name:$('paName').value.trim(),
-   category:$('paCategory').value.trim(),
-   discount:$('paDiscount').value.trim(),
-   code:$('paCode').value.trim().toUpperCase(),
-   description:$('paDesc').value.trim(),
-   img:$('paImg').value,
-   sponsor:$('paSponsor').checked
-  };
-  if(!payload.name||!payload.discount||!payload.code)return;
-  const ok=await run(id?db.from('partners').update(payload).eq('id',id):db.from('partners').insert(payload));
-  if(ok){cancelPartnerEdit();await load()}
+  const btn=$('paSaveBtn'),st=$('paPhotoStatus'),id=$('paId').value.trim();
+  const prevLabel=btn?btn.textContent:'Save';
+  if(btn){btn.disabled=true;btn.textContent='Saving…'}
+  if(st)st.textContent='';
+  try{
+   const img=paPhotoBlob?await uploadVenuePhoto(paPhotoBlob,'partners'):$('paImg').value;
+   const payload={
+    name:$('paName').value.trim(),
+    category:$('paCategory').value.trim(),
+    discount:$('paDiscount').value.trim(),
+    code:$('paCode').value.trim().toUpperCase(),
+    description:$('paDesc').value.trim(),
+    img,
+    sponsor:$('paSponsor').checked
+   };
+   if(!payload.name||!payload.discount||!payload.code)return;
+   const ok=await run(id?db.from('partners').update(payload).eq('id',id):db.from('partners').insert(payload));
+   if(ok){cancelPartnerEdit();await load()}
+  }catch(err){if(st)st.textContent=err.message||'Could not upload photo.'}
+  finally{if(btn){btn.disabled=false;btn.textContent=$('paId')?.value?'Save changes':'Add partner'}}
  };
  window.deletePartner=async id=>{
   const p=PARTNERS.find(x=>x.id===id);
