@@ -38,3 +38,11 @@ button[class*="rounded"],a[class*="rounded"][class*="border"],a[class*="rounded"
 .gate button:active{transform:scale(.98)}
 .gate button:disabled{opacity:.65;cursor:default}
 .gate p{min-height:1.6em}
+.gate .gate-step{display:grid;gap:12px}
+.gate .gate-step[hidden]{display:none}
+.gate .code-input{text-align:center;letter-spacing:.35em;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.gate .gate-links{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
+.gate button.gate-link{min-height:auto;padding:0;background:transparent;color:#205180;font-size:13px;font-weight:600;border-radius:0!important}
+.gate button.gate-link:hover{background:transparent;text-decoration:underline}
+.gate button.gate-link:disabled{color:#94a3b8;text-decoration:none}
+.gate a.gate-apply{color:#205180;font-weight:600;text-decoration:underline}

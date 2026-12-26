@@ -8,39 +8,233 @@ const mon=d=>new Date(d+'T12:00').toLocaleString('en-GB',{month:'short'});
 const page=document.getElementById('adminEventsList')?'admin':document.getElementById('directoryGrid')?'member':'public';
 
 if(page==='public'){
+ if(location.hash==='#apply'&&typeof openModal==='function'){openModal('registerModal')}
  const send=(sel,modal,table,map,msg)=>{const f=document.querySelector(sel);if(!f)return;f.onsubmit=async e=>{e.preventDefault();
   const v=[...f.querySelectorAll('input,select,textarea')].map(i=>i.value.trim());
-  if(await run(db.from(table).insert(map(v,f)))){f.reset();closeModal(modal);alert(msg)}}};
+  const{error}=await db.from(table).insert(map(v,f));
+  if(error){
+   if(/23505|duplicate|join_requests_one_pending_per_email/i.test(error.code+' '+error.message)){
+    alert('An application with this email is already under review.');return;
+   }
+   alert(error.message);return;
+  }
+  f.reset();closeModal(modal);alert(msg)}};
  const q=(f,s)=>f.querySelector(s)?.value.trim()||null;
- send('#formApply','registerModal','join_requests',(v,f)=>({name:v[0],email:q(f,'[type=email]'),mobile:q(f,'[type=tel]'),linkedin:q(f,'[type=url]'),referred_by:f.querySelectorAll('[type=text]')[1]?.value||null,heard_from:q(f,'select')}),'Thank you. Your application has been sent.');
+ send('#formApply','registerModal','join_requests',(v,f)=>({name:v[0],email:(q(f,'[type=email]')||'').toLowerCase(),mobile:q(f,'[type=tel]'),linkedin:q(f,'[type=url]'),referred_by:f.querySelectorAll('[type=text]')[1]?.value||null,heard_from:q(f,'select')}),'Thank you. Your application has been sent.');
  send('form[onsubmit*="partnerModal"]','partnerModal','partner_enquiries',v=>({name:v[0],venue:v[1],email:v[2],details:v.slice(3).join(', ')}),'Thank you. Your enquiry has been sent.');
  const inv=document.getElementById('formInvite');if(inv)inv.onsubmit=e=>{e.preventDefault();alert('Invite codes are not active yet. Please use the application form.')};
- document.querySelectorAll('form[onsubmit*="6-digit"]').forEach(f=>f.onsubmit=e=>{e.preventDefault();location.href='members-area.html?email='+encodeURIComponent(f.querySelector('input').value)});
+ document.querySelectorAll('#formSignIn, form[onsubmit*="6-digit"]').forEach(f=>f.onsubmit=e=>{
+  e.preventDefault();
+  const email=(f.querySelector('input[type=email],input')?.value||'').trim().toLowerCase();
+  if(!email)return;
+  location.href='members-area.html?email='+encodeURIComponent(email);
+ });
  return;
 }
 
+// Hide admin links on Members Area until admin access is verified
+const adminLinks=page==='member'?[...document.querySelectorAll('a[href*="admin-console"]')]:[];
+adminLinks.forEach(a=>{a.style.display='none'});
+
+// Wire all Sign out links to actually end the Supabase session
+[...document.querySelectorAll('a')].filter(a=>/^sign out$/i.test(a.textContent.trim())).forEach(a=>{
+ a.addEventListener('click',async e=>{
+  e.preventDefault();
+  await db.auth.signOut().catch(()=>{});
+  location.href='index.html';
+ });
+});
+
 const gate=document.createElement('div');
 gate.className='gate';
-gate.innerHTML=`<form><a href="index.html"><img src="assets/wordmark-navy.png" alt="0% Club"></a><h1>${page==='admin'?'Admin':'Member'} sign in</h1><label for="gateEmail">Email</label><input id="gateEmail" type="email" required autocomplete="email"><button>Email me a sign-in link</button><p role="status"></p></form>`;
+gate.innerHTML=`<form novalidate>
+ <a href="index.html"><img src="assets/wordmark-navy.png" alt="0% Club"></a>
+ <h1>${page==='admin'?'Admin':'Member'} sign in</h1>
+ <div id="gateStepEmail" class="gate-step">
+  <label for="gateEmail">Approved email</label>
+  <input id="gateEmail" type="email" required autocomplete="email" placeholder="you@company.ae">
+  <button type="submit" id="gateSendBtn">Send 6-digit code</button>
+ </div>
+ <div id="gateStepCode" class="gate-step" hidden>
+  <label for="gateCode" id="gateCodeLabel">Enter 6-digit code</label>
+  <input id="gateCode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+  <button type="submit" id="gateVerifyBtn">Verify &amp; sign in</button>
+  <div class="gate-links">
+   <button type="button" id="gateResendBtn" class="gate-link">Resend code</button>
+   <button type="button" id="gateBackBtn" class="gate-link">Change email</button>
+  </div>
+ </div>
+ <p role="status"></p>
+</form>`;
 document.body.append(gate);
-const form=gate.firstChild,em=form.querySelector('input'),btn=form.querySelector('button'),say=t=>form.querySelector('p').textContent=t;
-em.value=new URLSearchParams(location.search).get('email')||'';
-const label=btn.textContent;
-const wait=n=>{btn.disabled=n>0;btn.textContent=n>0?`Link sent. Resend in ${n}s`:label;if(n>0)setTimeout(wait,1000,n-1)};
-form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;btn.textContent='Sending…';say('');
- const{error}=await db.auth.signInWithOtp({email:em.value.trim().toLowerCase(),options:{emailRedirectTo:location.origin+location.pathname}}).catch(error=>({error}));
- if(!error){say('Check your email and open the link.');return wait(60)}
- wait(0);say(/database|not approved/i.test(error.message)?'This email has not been approved yet.':error.message)};
 
-async function enter(){
- const{data:{session}}=await db.auth.getSession();if(!session)return;
- const{data:a}=await db.rpc('my_access');
- if(!a?.[page]){await db.auth.signOut();return say('This email does not have access yet.')}
- await(page==='admin'?admin():member());gate.remove();
+const form=gate.firstChild;
+const stepEmail=form.querySelector('#gateStepEmail');
+const stepCode=form.querySelector('#gateStepCode');
+const em=form.querySelector('#gateEmail');
+const codeInput=form.querySelector('#gateCode');
+const codeLabel=form.querySelector('#gateCodeLabel');
+const sendBtn=form.querySelector('#gateSendBtn');
+const verifyBtn=form.querySelector('#gateVerifyBtn');
+const resendBtn=form.querySelector('#gateResendBtn');
+const backBtn=form.querySelector('#gateBackBtn');
+const statusEl=form.querySelector('p');
+
+let step='email';
+let activeEmail='';
+let cooldownTimer=null;
+let entering=false;
+let entered=false;
+
+const say=t=>{statusEl.textContent=t||''};
+const sayUnapproved=()=>{
+ statusEl.textContent='This email has not been approved yet. ';
+ if(page==='member'){
+  const a=document.createElement('a');
+  a.href='index.html#apply';
+  a.className='gate-apply';
+  a.textContent='Register your interest';
+  statusEl.append(a);
+ }
+};
+
+const startCooldown=n=>{
+ clearTimeout(cooldownTimer);
+ if(n>0){
+  resendBtn.disabled=true;
+  resendBtn.textContent=`Resend in ${n}s`;
+  cooldownTimer=setTimeout(()=>startCooldown(n-1),1000);
+ }else{
+  resendBtn.disabled=false;
+  resendBtn.textContent='Resend code';
+ }
+};
+
+const showEmailStep=()=>{
+ step='email';
+ stepEmail.hidden=false;
+ stepCode.hidden=true;
+ codeInput.value='';
+ sendBtn.disabled=false;
+ sendBtn.textContent='Send 6-digit code';
+ em.focus();
+};
+
+const showCodeStep=email=>{
+ step='code';
+ activeEmail=email;
+ stepEmail.hidden=true;
+ stepCode.hidden=false;
+ codeLabel.textContent=`Enter the 6-digit code sent to ${email}`;
+ codeInput.value='';
+ verifyBtn.disabled=false;
+ verifyBtn.textContent='Verify & sign in';
+ codeInput.focus();
+};
+
+const sendCode=async(targetEmail)=>{
+ const email=(targetEmail??em.value).trim().toLowerCase();
+ if(!email||!email.includes('@')){say('Please enter a valid email address.');em.focus();return}
+ em.value=email;
+ sendBtn.disabled=true;
+ sendBtn.textContent='Sending…';
+ resendBtn.disabled=true;
+ say('');
+ const{error}=await db.auth.signInWithOtp({email}).catch(e=>({error:e}));
+ sendBtn.disabled=false;
+ sendBtn.textContent='Send 6-digit code';
+ if(!error){
+  showCodeStep(email);
+  say('Check your email for the 6-digit code.');
+  startCooldown(60);
+  return;
+ }
+ resendBtn.disabled=false;
+ if(/database|not approved|signups not allowed/i.test(error.message||'')){
+  sayUnapproved();
+ }else{
+  say(error.message||'Could not send code. Please try again.');
+ }
+};
+
+const verifyCode=async()=>{
+ const token=codeInput.value.replace(/\D/g,'');
+ if(token.length!==6){say('Please enter the 6-digit code from your email.');codeInput.focus();return}
+ verifyBtn.disabled=true;
+ verifyBtn.textContent='Verifying…';
+ say('');
+ const{error}=await db.auth.verifyOtp({email:activeEmail,token,type:'email'}).catch(e=>({error:e}));
+ if(error){
+  verifyBtn.disabled=false;
+  verifyBtn.textContent='Verify & sign in';
+  say(/expired|invalid|token/i.test(error.message||'')?'Invalid or expired code. Please check the digits or resend.':error.message);
+  return;
+ }
+ await enter();
+};
+
+form.onsubmit=async e=>{
+ e.preventDefault();
+ if(step==='email')await sendCode();
+ else await verifyCode();
+};
+
+codeInput.addEventListener('input',()=>{
+ codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,6);
+ if(codeInput.value.length===6&&!verifyBtn.disabled)verifyCode();
+});
+
+resendBtn.addEventListener('click',()=>sendCode(activeEmail));
+backBtn.addEventListener('click',()=>{clearTimeout(cooldownTimer);say('');showEmailStep()});
+
+// Surface auth hash errors (e.g. expired link) cleanly
+if(location.hash&&/error_description=/.test(location.hash)){
+ const hp=new URLSearchParams(location.hash.slice(1));
+ const desc=hp.get('error_description');
+ if(desc)say('That link is no longer valid. Enter your email below for a fresh 6-digit code.');
+ history.replaceState(null,'',location.pathname+location.search);
 }
 
+em.value=new URLSearchParams(location.search).get('email')||'';
+
+async function enter(){
+ if(entered||entering)return true;
+ entering=true;
+ try{
+  const{data:{session}}=await db.auth.getSession();
+  if(!session)return false;
+  const{data:a,error:accErr}=await db.rpc('my_access');
+  if(accErr||!a?.[page]){
+   await db.auth.signOut().catch(()=>{});
+   showEmailStep();
+   say(page==='admin'?'This email does not have admin access.':'This email does not have access yet.');
+   return false;
+  }
+  if(page==='member'&&a.admin){
+   adminLinks.forEach(link=>{link.style.display=''});
+  }
+  entered=true;
+  await(page==='admin'?admin():member());
+  gate.remove();
+  if(location.search||location.hash)history.replaceState(null,'',location.pathname);
+  return true;
+ }finally{
+  entering=false;
+ }
+}
+
+db.auth.onAuthStateChange((_event,session)=>{
+ if(session&&!entered&&gate.isConnected)enter();
+});
+
 async function member(){
- const[m,p,ev,mine]=await Promise.all([rows(db.from('members').select('id,name,role,company,specialism,area,bio,img,open_to_intros,featured')),rows(db.from('partners').select('*')),rows(db.from('events').select('*').order('starts_on')),rows(db.from('intro_requests').select('to_member,created_at').eq('from_email',(await db.auth.getUser()).data.user.email))]);
+ const{data:{user}}=await db.auth.getUser();
+ const[m,p,ev,mine]=await Promise.all([
+  rows(db.from('members').select('id,name,role,company,specialism,area,bio,img,open_to_intros,featured')),
+  rows(db.from('partners').select('*')),
+  rows(db.from('events').select('*').order('starts_on')),
+  rows(db.from('intro_requests').select('to_member,created_at').eq('from_email',(user?.email||'').toLowerCase()))
+ ]);
  fill(MEMBERS,m.map(x=>({...x,openToIntros:x.open_to_intros,status:mine.some(i=>i.to_member===x.id)?'requested':undefined})));
  fill(PERKS,p.map(x=>({...x,desc:x.description})));
  fill(EVENTS,ev.map(x=>({...x,month:mon(x.starts_on),day:String(+x.starts_on.slice(8)),time:x.at_time,desc:x.description})));
@@ -55,7 +249,13 @@ async function member(){
 async function admin(){
  let members=[];
  const load=async()=>{
-  const[ap,it,me,ev,pa]=await Promise.all([rows(db.from('join_requests').select('*').order('created_at',{ascending:false})),rows(db.from('intro_requests').select('*')),rows(db.from('members').select('id,name,company,area,open_to_intros,featured')),rows(db.from('events').select('*').order('starts_on')),rows(db.from('partners').select('*'))]);
+  const[ap,it,me,ev,pa]=await Promise.all([
+   rows(db.from('join_requests').select('*').order('created_at',{ascending:false})),
+   rows(db.from('intro_requests').select('*')),
+   rows(db.from('members').select('id,name,company,area,open_to_intros,featured')),
+   rows(db.from('events').select('*').order('starts_on')),
+   rows(db.from('partners').select('*'))
+  ]);
   members=me;
   APPLICATIONS=ap.map(a=>({...a,heardFrom:a.heard_from||''}));
   INTROS=it.map(i=>({...i,from:i.from_email,to:me.find(m=>m.id===i.to_member)?.name||'Member'}));
@@ -65,7 +265,15 @@ async function admin(){
   renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
  };
  const save=async q=>{await run(q);await load()};
- window.decideApp=(id,status)=>save(db.from('join_requests').update({status}).eq('id',id));
+ window.decideApp=async(id,status)=>{
+  const{data,error}=await db.functions.invoke('admin-approve',{body:{action:'decide_application',id,status}});
+  if(error||data?.error){
+   alert(data?.error||error?.message||'Could not update application.');
+  }else if(status==='approved'&&data?.email_error){
+   alert('Member approved, but the welcome email could not be sent yet: '+data.email_error);
+  }
+  await load();
+ };
  window.markIntro=id=>save(db.from('intro_requests').update({status:'introduced',note:document.getElementById('note-'+id)?.value||''}).eq('id',id));
  window.toggleMember=(id,f)=>{const m=members.find(x=>x.id===id),k=f==='openToIntros'?'open_to_intros':f;save(db.from('members').update({[k]:!m[k]}).eq('id',id))};
  window.addEvent=e=>{e.preventDefault();const v=i=>document.getElementById(i).value;save(db.from('events').insert({title:v('evTitle'),venue:v('evVenue'),starts_on:v('evDate'),at_time:v('evTime')}));e.target.reset()};
@@ -73,5 +281,6 @@ async function admin(){
  window.toggleSponsor=id=>save(db.from('partners').update({sponsor:!PARTNERS.find(p=>p.id===id).sponsor}).eq('id',id));
  await load();
 }
-enter().then(()=>{if(em.value&&gate.isConnected)form.requestSubmit()});
+
+enter().then(ok=>{if(!ok&&em.value&&gate.isConnected)sendCode()});
 })();
