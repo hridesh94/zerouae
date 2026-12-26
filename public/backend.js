@@ -20,15 +20,15 @@ if(page==='public'){
 }
 
 const gate=document.createElement('div');
-gate.style.cssText='position:fixed;inset:0;z-index:999;background:#F6F8FA;display:grid;place-items:center;padding:20px';
-gate.innerHTML=`<form style="width:min(360px,100%);display:grid;gap:12px;text-align:center"><h2 style="font:600 24px Merriweather,serif">${page==='admin'?'Admin':'Member'} sign-in</h2><input type="email" required placeholder="Email" style="padding:12px;border:1px solid #ccd"><input inputmode="numeric" placeholder="Code, if your email has one" hidden style="padding:12px;border:1px solid #ccd"><button style="padding:12px;background:#205180;color:#fff">Send code</button><p role="status"></p><a href="index.html">Back to site</a></form>`;
+gate.className='gate';
+gate.innerHTML=`<form><a href="index.html"><img src="assets/wordmark-navy.png" alt="0% Club"></a><h1>${page==='admin'?'Admin':'Member'} sign in</h1><label for="gateEmail">Email</label><input id="gateEmail" type="email" required autocomplete="email"><button>Email me a sign-in link</button><p role="status"></p></form>`;
 document.body.append(gate);
-const form=gate.firstChild,[em,code]=form.querySelectorAll('input'),btn=form.querySelector('button'),say=t=>form.querySelector('p').textContent=t;
+const form=gate.firstChild,em=form.querySelector('input'),btn=form.querySelector('button'),say=t=>form.querySelector('p').textContent=t;
 em.value=new URLSearchParams(location.search).get('email')||'';
 form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;
- const{error}=code.hidden?await db.auth.signInWithOtp({email:em.value,options:{emailRedirectTo:location.origin+location.pathname}}):await db.auth.verifyOtp({email:em.value,token:code.value.trim(),type:'email'});
- btn.disabled=false;if(error)return say(error.message);
- if(code.hidden){code.hidden=false;btn.textContent='Sign in';say('Open the link in your email, or enter the code.')}else enter()};
+ const{error}=await db.auth.signInWithOtp({email:em.value.trim().toLowerCase(),options:{emailRedirectTo:location.origin+location.pathname}});
+ btn.disabled=false;
+ say(!error?'Check your email and open the link.':/database|not approved/i.test(error.message)?'This email has not been approved yet.':error.message)};
 
 async function enter(){
  const{data:{session}}=await db.auth.getSession();if(!session)return;
@@ -71,5 +71,5 @@ async function admin(){
  window.toggleSponsor=id=>save(db.from('partners').update({sponsor:!PARTNERS.find(p=>p.id===id).sponsor}).eq('id',id));
  await load();
 }
-enter();
+enter().then(()=>{if(em.value&&gate.isConnected)form.requestSubmit()});
 })();
