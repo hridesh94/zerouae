@@ -25,10 +25,12 @@ gate.innerHTML=`<form><a href="index.html"><img src="assets/wordmark-navy.png" a
 document.body.append(gate);
 const form=gate.firstChild,em=form.querySelector('input'),btn=form.querySelector('button'),say=t=>form.querySelector('p').textContent=t;
 em.value=new URLSearchParams(location.search).get('email')||'';
-form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;
- const{error}=await db.auth.signInWithOtp({email:em.value.trim().toLowerCase(),options:{emailRedirectTo:location.origin+location.pathname}});
- btn.disabled=false;
- say(!error?'Check your email and open the link.':/database|not approved/i.test(error.message)?'This email has not been approved yet.':error.message)};
+const label=btn.textContent;
+const wait=n=>{btn.disabled=n>0;btn.textContent=n>0?`Link sent. Resend in ${n}s`:label;if(n>0)setTimeout(wait,1000,n-1)};
+form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;btn.textContent='Sending…';say('');
+ const{error}=await db.auth.signInWithOtp({email:em.value.trim().toLowerCase(),options:{emailRedirectTo:location.origin+location.pathname}}).catch(error=>({error}));
+ if(!error){say('Check your email and open the link.');return wait(60)}
+ wait(0);say(/database|not approved/i.test(error.message)?'This email has not been approved yet.':error.message)};
 
 async function enter(){
  const{data:{session}}=await db.auth.getSession();if(!session)return;

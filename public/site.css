@@ -33,3 +33,8 @@ button[class*="rounded"],a[class*="rounded"][class*="border"],a[class*="rounded"
 .locked h2{font:600 28px/1.25 Merriweather,serif;color:#0E1A2B}
 .locked p{margin-top:8px;font-size:17px;color:#475569}
 @media(max-width:600px){.locked{padding:24px}}
+.gate button{min-height:48px;transition:transform .1s,opacity .2s}
+.gate button:hover{background:#183F65}
+.gate button:active{transform:scale(.98)}
+.gate button:disabled{opacity:.65;cursor:default}
+.gate p{min-height:1.6em}
