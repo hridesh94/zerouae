@@ -37,7 +37,7 @@ button[class*="rounded"],a[class*="rounded"][class*="border"],a[class*="rounded"
 .gate button:disabled{opacity:.65;cursor:default}
 .gate p{min-height:1.6em}
 .gate .gate-step{display:grid;gap:12px}
-.gate .gate-step[hidden]{display:none}
+.gate form[hidden],.gate .gate-step[hidden]{display:none}
 .gate .gate-links{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
 .gate button.gate-link{min-height:auto;padding:0;background:transparent;color:#205180;font-size:13px;font-weight:600;border-radius:0!important}
 .gate button.gate-link:hover{background:transparent;text-decoration:underline}

@@ -41,9 +41,22 @@ if(page==='public'){
   if(!session)return;
   const{data:a}=await db.rpc('my_access');if(!a?.member)return;
   const go=(el,url)=>{el.onclick=e=>{e.preventDefault();e.stopImmediatePropagation();location.href=url}};
-  document.querySelectorAll('[onclick*="signInModal"]').forEach(el=>{go(el,'members-area.html');el.textContent='Open members area'});
+  document.querySelectorAll('[onclick*="signInModal"]').forEach(el=>{
+   go(el,'members-area.html');
+   if(!/^\+\d+/.test(el.textContent.trim()))el.textContent='Open members area';
+  });
   document.querySelectorAll('[onclick*="registerModal"]').forEach(el=>el.style.display='none');
-  document.querySelectorAll('header [onclick*="directory"],header [onclick*="perks"]').forEach(el=>go(el,'members-area.html'));
+  document.querySelectorAll('[onclick*="showTab(\'directory\')"],[onclick*="showTab(\\"directory\\")"]').forEach(el=>go(el,'members-area.html#directory'));
+  document.querySelectorAll('[onclick*="showTab(\'perks\')"],[onclick*="showTab(\\"perks\\")"]').forEach(el=>go(el,'members-area.html#perks'));
+  const hdrActions=document.querySelector('header .flex.shrink-0.items-center.gap-2\\.5');
+  if(hdrActions&&!hdrActions.querySelector('[data-public-signout]')){
+   const out=document.createElement('button');
+   out.type='button';out.dataset.publicSignout='1';
+   out.className='hidden h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-slate-500 hover:text-[#0E1A2B] lg:inline-flex';
+   out.textContent='Sign out';
+   out.onclick=async()=>{await db.auth.signOut().catch(()=>{});location.reload()};
+   hdrActions.insertBefore(out,hdrActions.lastElementChild);
+  }
  });
  send('form[onsubmit*="partnerModal"]','partnerModal','partner_enquiries',v=>({name:v[0],venue:v[1],email:v[2],details:v.slice(3).join(', ')}),'Thank you. Your enquiry has been sent.');
  const inv=document.getElementById('formInvite');if(inv)inv.onsubmit=e=>{e.preventDefault();alert('Invite codes are not active yet. Please use the application form.')};
@@ -71,7 +84,7 @@ adminLinks.forEach(a=>{a.style.display='none'});
 
 const gate=document.createElement('div');
 gate.className='gate';
-gate.innerHTML=`<form novalidate>
+gate.innerHTML=`<form novalidate hidden>
  <a href="index.html"><img src="assets/wordmark-navy.png" alt="0% Club"></a>
  <h1>${page==='admin'?'Admin':'Member'} sign in</h1>
  <div id="gateStepEmail" class="gate-step">
@@ -135,6 +148,7 @@ const startCooldown=n=>{
 };
 
 const showEmailStep=()=>{
+ form.hidden=false;
  step='email';
  stepEmail.hidden=false;
  stepCode.hidden=true;
@@ -145,6 +159,7 @@ const showEmailStep=()=>{
 };
 
 const showCodeStep=email=>{
+ form.hidden=false;
  step='code';
  activeEmail=email;
  stepEmail.hidden=true;
@@ -223,14 +238,22 @@ if(location.hash&&/error_description=/.test(location.hash)){
  history.replaceState(null,'',location.pathname+location.search);
 }
 
-em.value=new URLSearchParams(location.search).get('email')||'';
+em.value=(new URLSearchParams(location.search).get('email')||'').trim().toLowerCase();
+const initialTab=page==='member'&&/^#(directory|perks|gatherings)$/.test(location.hash)?location.hash.slice(1):null;
 
 async function enter(){
  if(entered||entering)return true;
  entering=true;
  try{
   const{data:{session}}=await db.auth.getSession();
-  if(!session)return false;
+  if(!session){form.hidden=false;return false}
+  // If user explicitly asked to sign in with a different email, clear the old session instead of silently reusing it
+  const sessionEmail=(session.user?.email||'').trim().toLowerCase();
+  if(em.value&&sessionEmail&&em.value!==sessionEmail){
+   await db.auth.signOut().catch(()=>{});
+   form.hidden=false;
+   return false;
+  }
   const{data:a,error:accErr}=await db.rpc('my_access');
   if(accErr||!a?.[page]){
    await db.auth.signOut().catch(()=>{});
@@ -243,6 +266,7 @@ async function enter(){
   }
   entered=true;
   await(page==='admin'?admin():member());
+  if(initialTab&&typeof showTab==='function')showTab(initialTab);
   gate.remove();
   if(location.search||location.hash)history.replaceState(null,'',location.pathname);
   return true;
