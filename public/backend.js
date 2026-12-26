@@ -53,11 +53,11 @@ gate.innerHTML=`<form novalidate>
  <div id="gateStepEmail" class="gate-step">
   <label for="gateEmail">Approved email</label>
   <input id="gateEmail" type="email" required autocomplete="email" placeholder="you@company.ae">
-  <button type="submit" id="gateSendBtn">Send 6-digit code</button>
+  <button type="submit" id="gateSendBtn">Send sign-in code</button>
  </div>
  <div id="gateStepCode" class="gate-step" hidden>
-  <label for="gateCode" id="gateCodeLabel">Enter 6-digit code</label>
-  <input id="gateCode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+  <label for="gateCode" id="gateCodeLabel">Enter sign-in code</label>
+  <input id="gateCode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter code">
   <button type="submit" id="gateVerifyBtn">Verify &amp; sign in</button>
   <div class="gate-links">
    <button type="button" id="gateResendBtn" class="gate-link">Resend code</button>
@@ -116,7 +116,7 @@ const showEmailStep=()=>{
  stepCode.hidden=true;
  codeInput.value='';
  sendBtn.disabled=false;
- sendBtn.textContent='Send 6-digit code';
+ sendBtn.textContent='Send sign-in code';
  em.focus();
 };
 
@@ -125,7 +125,7 @@ const showCodeStep=email=>{
  activeEmail=email;
  stepEmail.hidden=true;
  stepCode.hidden=false;
- codeLabel.textContent=`Enter the 6-digit code sent to ${email}`;
+ codeLabel.textContent=`Enter the code sent to ${email}`;
  codeInput.value='';
  verifyBtn.disabled=false;
  verifyBtn.textContent='Verify & sign in';
@@ -142,10 +142,10 @@ const sendCode=async(targetEmail)=>{
  say('');
  const{error}=await db.auth.signInWithOtp({email}).catch(e=>({error:e}));
  sendBtn.disabled=false;
- sendBtn.textContent='Send 6-digit code';
+ sendBtn.textContent='Send sign-in code';
  if(!error){
   showCodeStep(email);
-  say('Check your email for the 6-digit code.');
+  say('Check your email and enter the sign-in code.');
   startCooldown(60);
   return;
  }
@@ -159,7 +159,7 @@ const sendCode=async(targetEmail)=>{
 
 const verifyCode=async()=>{
  const token=codeInput.value.replace(/\D/g,'');
- if(token.length!==6){say('Please enter the 6-digit code from your email.');codeInput.focus();return}
+ if(token.length<6||token.length>8){say('Please enter the sign-in code from your email.');codeInput.focus();return}
  verifyBtn.disabled=true;
  verifyBtn.textContent='Verifying…';
  say('');
@@ -180,8 +180,7 @@ form.onsubmit=async e=>{
 };
 
 codeInput.addEventListener('input',()=>{
- codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,6);
- if(codeInput.value.length===6&&!verifyBtn.disabled)verifyCode();
+ codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,8);
 });
 
 resendBtn.addEventListener('click',()=>sendCode(activeEmail));
