@@ -27,7 +27,7 @@ with sync_playwright() as p:
             page.wait_for_timeout(1500)
             if name in ("members-area", "admin-console"):
                 page.fill("#gateEmail", "a-rather-long-address@example.com")
-                page.click("#gateSendBtn")
+                page.click("#gateCodeBtn")
                 page.wait_for_timeout(500)
                 box = page.locator(".gate form").bounding_box()
                 if box["x"] < 0 or box["x"] + box["width"] > width:
