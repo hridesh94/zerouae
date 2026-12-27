@@ -27,12 +27,13 @@ if(page==='public'){
   let link=val('apLinkedin');if(!/^https?:\/\//i.test(link))link='https://'+link;link=link.replace(/^http:/i,'https:');
   if(!/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[^\s/]+/i.test(link))return say('Enter your LinkedIn profile link, like linkedin.com/in/your-name.');
   if(!apply.reportValidity())return;
+  if(!$('apPhoto').files[0])return say('Add a profile photo.');
   btn.disabled=true;btn.textContent='Sending…';say('');
   try{let photo=null;const file=$('apPhoto').files[0];
    if(file){const bmp=await createImageBitmap(file),side=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=320;
     c.getContext('2d').drawImage(bmp,(bmp.width-side)/2,(bmp.height-side)/2,side,side,0,0,320,320);photo=c.toDataURL('image/jpeg',.8)}
    const texts=apply.querySelectorAll('input[type=text]');
-   const{error}=await db.from('join_requests').insert({name:apply.querySelector('input[type=text]').value.trim(),email:apply.querySelector('[type=email]').value.trim(),mobile:apply.querySelector('[type=tel]').value.trim(),heard_from:apply.querySelector('select').value,linkedin:link,role:val('apRole'),company:val('apCompany'),bio:val('apBio'),photo,referred_by:texts[texts.length-1].value.trim()||null});
+   const{error}=await db.from('join_requests').insert({name:apply.querySelector('input[type=text]').value.trim(),email:apply.querySelector('[type=email]').value.trim(),mobile:apply.querySelector('[type=tel]').value.trim(),heard_from:apply.querySelector('select').value,linkedin:link,role:val('apRole'),company:val('apCompany'),bio:val('apBio'),specialism:val('apSpecialism'),area:val('apArea'),photo,referred_by:texts[texts.length-1].value.trim()||null});
    if(error)throw new Error(error.code==='23505'?'An application with this email is already under review.':error.message);
    apply.innerHTML='<h3 class="font-display text-lg font-semibold">Application sent</h3><p class="text-sm text-slate-600">We review each one. You will get an email if you are approved.</p>'}
   catch(err){say(err.message);btn.disabled=false;btn.textContent='Submit application'}};
@@ -58,7 +59,7 @@ if(page==='public'){
     out.type='button';out.dataset.publicSignout='1';
     out.className='hidden h-9 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-slate-500 hover:text-[#0E1A2B] lg:inline-flex';
     out.textContent='Sign out';
-    out.onclick=async()=>{await db.auth.signOut().catch(()=>{});location.reload()};
+    out.onclick=async()=>{await db.auth.signOut({scope:'local'}).catch(()=>{});location.reload()};
     hdrActions.insertBefore(out,hdrActions.lastElementChild);
    }
    const mobActions=document.querySelector('#mobileMenu .grid');
@@ -67,7 +68,7 @@ if(page==='public'){
     out.type='button';out.dataset.publicSignout='1';
     out.className='h-10 cursor-pointer rounded-lg border border-slate-200 bg-slate-50 px-4 text-sm font-medium text-slate-700';
     out.textContent='Sign out';
-    out.onclick=async()=>{await db.auth.signOut().catch(()=>{});location.reload()};
+    out.onclick=async()=>{await db.auth.signOut({scope:'local'}).catch(()=>{});location.reload()};
     mobActions.append(out);
    }
   }finally{
@@ -93,7 +94,7 @@ adminLinks.forEach(a=>{a.style.display='none'});
 [...document.querySelectorAll('a')].filter(a=>/^sign out$/i.test(a.textContent.trim())).forEach(a=>{
  a.addEventListener('click',async e=>{
   e.preventDefault();
-  await db.auth.signOut().catch(()=>{});
+  await db.auth.signOut({scope:'local'}).catch(()=>{});
   location.href='index.html';
  });
 });
@@ -106,212 +107,90 @@ gate.className=hasStoredSession?'gate gate-soft':'gate';
 gate.innerHTML=`<form novalidate${hasStoredSession?' hidden':''}>
  <a href="index.html"><img src="assets/wordmark-navy.png" alt="0% Club"></a>
  <h1>${page==='admin'?'Admin':'Member'} sign in</h1>
- <div id="gateStepEmail" class="gate-step">
-  <label for="gateEmail">Approved email</label>
-  <input id="gateEmail" type="email" required autocomplete="email" placeholder="you@company.ae">
-  <button type="submit" id="gateSendBtn">Send sign-in code</button>
+ <div class="gate-step" data-step="email">
+  <label for="gateEmail">Email</label><input id="gateEmail" type="email" autocomplete="username" inputmode="email">
+  <label for="gatePass">Password</label><input id="gatePass" type="password" autocomplete="current-password">
+  <button type="submit">Sign in</button>
+  <button type="button" id="gateCodeBtn" class="gate-alt">Email me a sign-in code</button>
+  <button type="button" id="gateForgot" class="gate-link">Forgot password?</button>
  </div>
- <div id="gateStepCode" class="gate-step" hidden>
+ <div class="gate-step" data-step="code" hidden>
   <label for="gateCode" id="gateCodeLabel">6-digit code</label>
-  <div class="otp"><input id="gateCode" class="code-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></div>
-  <button type="submit" id="gateVerifyBtn">Verify &amp; sign in</button>
-  <div class="gate-links">
-   <button type="button" id="gateResendBtn" class="gate-link">Resend code</button>
-   <button type="button" id="gateBackBtn" class="gate-link">Change email</button>
-  </div>
+  <div class="otp"><input id="gateCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">${'<span aria-hidden="true"></span>'.repeat(6)}</div>
+  <button type="submit">Verify code</button>
+  <div class="gate-links"><button type="button" id="gateResend" class="gate-link">Resend code</button><button type="button" id="gateBack" class="gate-link">Change email</button></div>
+ </div>
+ <div class="gate-step" data-step="password" hidden>
+  <label for="gateNew">New password (8 characters or more)</label><input id="gateNew" type="password" autocomplete="new-password" minlength="8">
+  <button type="submit">Save password</button>
+  <button type="button" id="gateSkip" class="gate-link">Skip for now</button>
  </div>
  <p role="status"></p>
 </form>`;
 document.body.append(gate);
-
-const form=gate.firstChild;
-const stepEmail=form.querySelector('#gateStepEmail');
-const stepCode=form.querySelector('#gateStepCode');
-const em=form.querySelector('#gateEmail');
-const codeInput=form.querySelector('#gateCode');
-const codeLabel=form.querySelector('#gateCodeLabel');
-const sendBtn=form.querySelector('#gateSendBtn');
-const verifyBtn=form.querySelector('#gateVerifyBtn');
-const resendBtn=form.querySelector('#gateResendBtn');
-const backBtn=form.querySelector('#gateBackBtn');
-const statusEl=form.querySelector('p');
-
-let step='email';
-let activeEmail='';
-let cooldownTimer=null;
-let entering=false;
-let entered=false;
-
-const say=t=>{statusEl.textContent=t||''};
-const sayUnapproved=()=>{
- statusEl.textContent='This email has not been approved yet. ';
- if(page==='member'){
-  const a=document.createElement('a');
-  a.href='index.html#apply';
-  a.className='gate-apply';
-  a.textContent='Register your interest';
-  statusEl.append(a);
- }
-};
-
-const startCooldown=n=>{
- clearTimeout(cooldownTimer);
- if(n>0){
-  resendBtn.disabled=true;
-  resendBtn.textContent=`Resend in ${n}s`;
-  cooldownTimer=setTimeout(()=>startCooldown(n-1),1000);
- }else{
-  resendBtn.disabled=false;
-  resendBtn.textContent='Resend code';
- }
-};
-
-const showEmailStep=()=>{
- gate.classList.remove('gate-soft');
- form.hidden=false;
- step='email';
- stepEmail.hidden=false;
- stepCode.hidden=true;
- codeInput.value='';form.querySelectorAll('.otp span').forEach(b=>b.textContent='');
- sendBtn.disabled=false;
- sendBtn.textContent='Send sign-in code';
- em.focus();
-};
-
-const showCodeStep=email=>{
- gate.classList.remove('gate-soft');
- form.hidden=false;
- step='code';
- activeEmail=email;
- stepEmail.hidden=true;
- stepCode.hidden=false;
- codeLabel.textContent=`Enter the code sent to ${email}`;
- codeInput.value='';form.querySelectorAll('.otp span').forEach(b=>b.textContent='');
- verifyBtn.disabled=false;
- verifyBtn.textContent='Verify & sign in';
- codeInput.focus();
-};
-
-const sendCode=async(targetEmail)=>{
- const email=(targetEmail??em.value).trim().toLowerCase();
- if(!email||!email.includes('@')){say('Please enter a valid email address.');em.focus();return}
- em.value=email;
- sendBtn.disabled=true;
- sendBtn.textContent='Sending…';
- resendBtn.disabled=true;
- say('');
- const{error}=await db.auth.signInWithOtp({email}).catch(e=>({error:e}));
- sendBtn.disabled=false;
- sendBtn.textContent='Send sign-in code';
- if(!error){
-  showCodeStep(email);
-  say('Check your email and enter the sign-in code.');
-  startCooldown(60);
-  return;
- }
- resendBtn.disabled=false;
- if(/database|not approved|signups not allowed/i.test(error.message||'')){
-  sayUnapproved();
- }else{
-  say(error.message||'Could not send code. Please try again.');
- }
-};
-
-const verifyCode=async()=>{
- const token=codeInput.value.replace(/\D/g,'');
- if(token.length!==6){say('Enter all 6 digits from your email.');codeInput.focus();return}
- verifyBtn.disabled=true;
- verifyBtn.textContent='Verifying…';
- say('');
- const{error}=await db.auth.verifyOtp({email:activeEmail,token,type:'email'}).catch(e=>({error:e}));
- if(error){
-  verifyBtn.disabled=false;
-  verifyBtn.textContent='Verify & sign in';
-  say(/expired|invalid|token/i.test(error.message||'')?'Invalid or expired code. Please check the digits or resend.':error.message);
-  return;
- }
- await enter();
-};
-
-form.onsubmit=async e=>{
- e.preventDefault();
- if(step==='email')await sendCode();
- else await verifyCode();
-};
-
-codeInput.addEventListener('input',()=>{
- codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,6);
- paintBoxes();
- if(codeInput.value.length===6)form.requestSubmit();
-});
-const boxes=form.querySelectorAll('.otp span');
-function paintBoxes(){boxes.forEach((b,i)=>{b.textContent=codeInput.value[i]||'';b.classList.toggle('on',i===Math.min(codeInput.value.length,5))})}
-['focus','blur'].forEach(t=>codeInput.addEventListener(t,paintBoxes));
-
-resendBtn.addEventListener('click',()=>sendCode(activeEmail));
-backBtn.addEventListener('click',()=>{clearTimeout(cooldownTimer);say('');showEmailStep()});
-
-// Surface auth hash errors (e.g. expired link) cleanly
-if(location.hash&&/error_description=/.test(location.hash)){
- const hp=new URLSearchParams(location.hash.slice(1));
- const desc=hp.get('error_description');
- if(desc)say('That link is no longer valid. Enter your email below for a fresh 6-digit code.');
- history.replaceState(null,'',location.pathname+location.search);
-}
-
+const form=gate.firstChild,$g=q=>form.querySelector(q),em=$g('#gateEmail'),pw=$g('#gatePass'),codeInput=$g('#gateCode'),resend=$g('#gateResend'),boxes=form.querySelectorAll('.otp span');
+let step='email',forgot=false,timer=null,busy=false,entering=false;
+const say=t=>{$g('p').textContent=t||''};
+const show=name=>{step=name;gate.classList.remove('gate-soft');form.hidden=false;form.querySelectorAll('[data-step]').forEach(d=>d.hidden=d.dataset.step!==name);say('')};
+const mail=()=>em.value.trim().toLowerCase();
+const friendly=m=>/database|not approved|signups not allowed/i.test(m)?'This email has not been approved yet.':/invalid login/i.test(m)?'Wrong email or password. No password yet? Use a sign-in code.':/failed to fetch|network/i.test(m)?'No connection. Check your internet and try again.':m;
+const paint=()=>boxes.forEach((b,i)=>{b.textContent=codeInput.value[i]||'';b.classList.toggle('on',i===Math.min(codeInput.value.length,5))});
+const cooldown=n=>{clearTimeout(timer);resend.disabled=n>0;resend.textContent=n>0?`Resend in ${n}s`:'Resend code';if(n>0)timer=setTimeout(cooldown,1000,n-1)};
+const during=async(btn,label,fn)=>{if(busy)return;busy=true;const old=btn.textContent;btn.disabled=true;btn.textContent=label;say('');try{await fn()}catch(err){say(friendly(err.message||String(err)))}finally{busy=false;btn.textContent=old;btn.disabled=false}};
+const must=({data,error})=>{if(error)throw error;return data};
+const sendCode=btn=>during(btn,'Sending…',async()=>{
+ if(!/^\S+@\S+\.\S+$/.test(mail()))return say('Enter your email address first.');
+ must(await db.auth.signInWithOtp({email:mail()}));
+ $g('#gateCodeLabel').textContent=`Enter the code sent to ${mail()}`;show('code');codeInput.value='';paint();codeInput.focus();setTimeout(cooldown,0,60)});
+$g('#gateCodeBtn').onclick=e=>{forgot=false;sendCode(e.target)};
+$g('#gateForgot').onclick=e=>{forgot=true;sendCode(e.target)};
+resend.onclick=()=>sendCode(resend);
+$g('#gateBack').onclick=()=>show('email');
+$g('#gateSkip').onclick=()=>enter();
+codeInput.oninput=()=>{codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,6);paint();if(codeInput.value.length===6)form.requestSubmit()};
+codeInput.onfocus=paint;
+form.onsubmit=e=>{e.preventDefault();const btn=$g(`[data-step="${step}"] [type=submit]`);
+ if(step==='email')during(btn,'Signing in…',async()=>{if(!mail()||!pw.value)return say('Enter your email and password, or ask for a sign-in code.');must(await db.auth.signInWithPassword({email:mail(),password:pw.value}));await enter()});
+ else if(step==='code')during(btn,'Checking…',async()=>{if(codeInput.value.length!==6)return say('Enter all 6 digits.');
+  const{user}=must(await db.auth.verifyOtp({email:mail(),token:codeInput.value,type:'email'}));
+  if(forgot||!user.user_metadata?.has_password){show('password');$g('#gateSkip').hidden=forgot;$g('#gateNew').focus()}else await enter()});
+ else during(btn,'Saving…',async()=>{const v=$g('#gateNew').value;if(v.length<8)return say('Use at least 8 characters.');must(await db.auth.updateUser({password:v,data:{has_password:true}}));await enter()})};
 em.value=(new URLSearchParams(location.search).get('email')||'').trim().toLowerCase();
 
+let access={};
 async function enter(){
- if(entered||entering)return true;
- entering=true;
+ if(entering)return;entering=true;
  try{
   const{data:{session}}=await db.auth.getSession();
-  if(!session){gate.classList.remove('gate-soft');form.hidden=false;return false}
-  // If user explicitly asked to sign in with a different email, clear the old session instead of silently reusing it
-  const sessionEmail=(session.user?.email||'').trim().toLowerCase();
-  if(em.value&&sessionEmail&&em.value!==sessionEmail){
-   await db.auth.signOut().catch(()=>{});
-   gate.classList.remove('gate-soft');
-   form.hidden=false;
-   return false;
-  }
-  const{data:a,error:accErr}=await db.rpc('my_access');
-  if(accErr||!a?.[page]){
-   await db.auth.signOut().catch(()=>{});
-   showEmailStep();
-   say(page==='admin'?'This email does not have admin access.':'This email does not have access yet.');
-   return false;
-  }
-  if(page==='member'&&a.admin){
-   adminLinks.forEach(link=>{link.style.display=''});
-  }
-  entered=true;
+  if(!session){show('email');return}
+  const{data:a,error}=await db.rpc('my_access');
+  // a network or server hiccup must never end the session
+  if(error){show('email');say('Could not check your access. Refresh the page to try again.');return}
+  if(!a[page]){
+   if(a.member){location.replace('members-area.html');return}
+   await db.auth.signOut({scope:'local'});show('email');say('This email does not have access.');return}
+  access=a;
+  if(a.admin)adminLinks.forEach(link=>{link.style.display=''});
   await(page==='admin'?admin():member());
   if(initialTab&&typeof showTab==='function')showTab(initialTab);
   gate.remove();
   if(location.search||location.hash)history.replaceState(null,'',location.pathname);
-  return true;
- }finally{
-  entering=false;
- }
+ }catch(err){show('email');say(friendly(err.message||String(err)))}
+ finally{entering=false}
 }
-
-db.auth.onAuthStateChange((_event,session)=>{
- if(session&&!entered&&gate.isConnected)enter();
-});
 
 async function member(){
  const{data:{user}}=await db.auth.getUser();
  const myEmail=(user?.email||'').toLowerCase();
  const[m,p,ev,mine,rsvps]=await Promise.all([
-  rows(db.from('members').select('id,name,role,company,specialism,area,bio,img,open_to_intros,featured')),
+  rows(db.from('members').select('id,name,role,company,specialism,area,bio,img,open_to_intros,featured,linkedin,complete')),
   rows(db.from('partners').select('*')),
   rows(db.from('events').select('*').order('starts_on')),
   rows(db.from('intro_requests').select('to_member,status,created_at').eq('from_email',myEmail)),
   rows(db.from('event_rsvps').select('event_id,status').eq('member_email',myEmail))
  ]);
  const rsvpByEvent=Object.fromEntries(rsvps.map(r=>[r.event_id,r.status]));
- fill(MEMBERS,m.map(x=>{
+ fill(MEMBERS,m.filter(x=>x.complete).map(x=>{
   const reqs=mine.filter(i=>i.to_member===x.id);
   const status=reqs.some(i=>i.status==='intro_made'||i.status==='introduced')?'intro_made':reqs.length?'requested':undefined;
   return{...x,openToIntros:x.open_to_intros,status};
@@ -351,20 +230,25 @@ async function profile(){
  let photo=null;
  const headerImg=document.querySelector('header [onclick*="profileModal"] img');
  const show=src=>{$('pfPreview').src=src;if(headerImg){headerImg.src=src;headerImg.style.cssText='width:28px;height:28px;border-radius:99px;object-fit:cover'}};
- if(me?.id){$('pfName').value=me.name||'';$('pfRole').value=me.role||'';$('pfCompany').value=me.company||'';$('pfBio').value=me.bio||'';show(me.img||'assets/palm-icon.png')}
+ if(me?.id){$('pfName').value=me.name||'';$('pfRole').value=me.role||'';$('pfCompany').value=me.company||'';$('pfBio').value=me.bio||'';$('pfSpecialism').value=me.specialism||'';$('pfArea').value=me.area||'';$('pfLinkedin').value=me.linkedin||'';show(me.img||'assets/palm-icon.png')}
+ if(me?.id&&!me.complete){$('pfStatus').textContent='Complete your profile to appear in the directory.';openModal('profileModal')}
  $('pfPhoto').onchange=async e=>{const file=e.target.files[0];if(!file)return;
   try{const bmp=await createImageBitmap(file),side=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=512;
    c.getContext('2d').drawImage(bmp,(bmp.width-side)/2,(bmp.height-side)/2,side,side,0,0,512,512);
    photo=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));$('pfPreview').src=URL.createObjectURL(photo);$('pfStatus').textContent=''}
   catch{$('pfStatus').textContent='That image could not be read. Use a JPG or PNG.'}};
  form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Saving…';$('pfStatus').textContent='';
+  const need=[...form.querySelectorAll('[required]')].find(i=>!i.value.trim());
+  const hasPhoto=photo||(me?.img&&me.img!=='assets/palm-icon.png');
+  let link=$('pfLinkedin').value.trim();if(link&&!/^https?:/i.test(link))link='https://'+link;link=link.replace(/^http:/i,'https:');
+  if(need||!hasPhoto){$('pfStatus').textContent=!hasPhoto?'Add a profile photo.':'Fill in every field.';btn.disabled=false;btn.textContent='Save profile';need?.focus();return}
   try{let url=null;
    if(photo){const{data:{user}}=await db.auth.getUser(),path=`${user.id}/${Date.now()}.jpg`,bucket=db.storage.from('avatars');
     const{data:old}=await bucket.list(user.id);
     const{error}=await bucket.upload(path,photo,{contentType:'image/jpeg'});if(error)throw error;
     url=bucket.getPublicUrl(path).data.publicUrl;
     var stale=(old||[]).map(f=>`${user.id}/${f.name}`)}
-   const{error}=await db.rpc('save_my_profile',{p_name:$('pfName').value,p_role:$('pfRole').value,p_company:$('pfCompany').value,p_bio:$('pfBio').value,p_img:url});if(error)throw error;
+   const{error}=await db.rpc('save_my_profile',{p_name:$('pfName').value,p_role:$('pfRole').value,p_company:$('pfCompany').value,p_bio:$('pfBio').value,p_img:url,p_specialism:$('pfSpecialism').value,p_area:$('pfArea').value,p_linkedin:link});if(error)throw error;
    if(stale?.length)await db.storage.from('avatars').remove(stale);
    location.reload()}
   catch(err){$('pfStatus').textContent=err.message;btn.disabled=false;btn.textContent='Save profile'}};
@@ -428,9 +312,19 @@ async function admin(){
   });
   PARTNERS=pa.map(p=>({...p,claims:0}));
   ENQUIRIES=eq;
-  renderSummary();renderNotifications();renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
+  renderAdmins(ad);renderSummary();renderNotifications();renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
  };
  const save=async q=>{await run(q);await load()};
+ const renderAdmins=list=>{
+  const panel=$('panel-settings');if(!panel)return;
+  const can=access.super_admin,people=list.filter(a=>a.role!=='developer'),field='h-11 w-full rounded-lg border border-slate-300 px-3';
+  panel.innerHTML=`<div class="admins"><h2 class="font-display text-lg font-semibold">Admins</h2>
+  ${people.map(a=>`<div class="ev"><div class="min-w-0 flex-1"><div class="truncate font-semibold">${a.email}</div><div class="text-sm text-slate-500">${a.role==='super_admin'?'Super admin':'Admin'}</div></div>${can?`<button type="button" data-remove="${a.email}" class="h-10 rounded-lg border border-slate-200 px-4 text-sm">Remove access</button>`:''}</div>`).join('')||'<p class="text-sm text-slate-500">No admins yet.</p>'}
+  ${can?`<form id="adminForm" class="mt-6 space-y-3"><label class="block text-sm">Name<input id="adName" class="${field}" required></label><label class="block text-sm">Email<input id="adEmail" type="email" class="${field}" required></label><label class="block text-sm">Role<select id="adRole" class="${field}"><option value="admin">Admin</option><option value="super_admin">Super admin</option></select></label><button class="h-11 rounded-lg bg-[#205180] px-6 text-sm font-medium text-white">Add admin</button></form>`:''}</div>`;
+  panel.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const email=unesc(b.closest('.ev').querySelector('.truncate').textContent);if(confirm(`Remove admin access for ${email}?`))save(db.from('admins').delete().eq('email',email))});
+  const f=$('adminForm');if(f)f.onsubmit=async e=>{e.preventDefault();const email=$('adEmail').value.trim();
+   if(await run(db.rpc('add_admin',{p_email:email,p_name:$('adName').value,p_role:$('adRole').value}))){alert(`Added. Ask them to open ${location.origin}/admin-console, enter ${email} and choose "Email me a sign-in code".`);await load()}};
+ };
  let deciding=false;
  window.decideApp=async(id,status)=>{
   if(deciding)return;deciding=true;
@@ -544,5 +438,5 @@ async function admin(){
  await load();
 }
 
-enter().then(ok=>{if(!ok&&em.value&&gate.isConnected)sendCode()});
+enter();
 })();
