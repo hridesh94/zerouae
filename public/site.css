@@ -75,3 +75,6 @@ button[class*="rounded"],a[class*="rounded"][class*="border"],a[class*="rounded"
  #formApply [type=submit],#profileForm [type=submit]{width:100%;min-height:52px}
  #profileForm>div:last-child,#formApply>div:last-child{position:sticky;bottom:0;background:#fff;padding:12px 0;flex-wrap:wrap}
 }
+
+.bday legend{margin-bottom:2px}
+.modal-backdrop .bday input[type=checkbox]{min-height:0}

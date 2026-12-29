@@ -4,6 +4,8 @@ const esc=v=>v===null?'':typeof v==='string'?v.replace(/[&<>"'`\\]/g,c=>'&#'+c.c
 const rows=async q=>{const{data,error}=await q;if(error){alert(error.message);return[]}return data.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,esc(v)])))};
 const run=async q=>{const{error}=await q;if(error)alert(error.message);return!error};
 const fill=(a,b)=>a.splice(0,a.length,...b);
+// birthdays are stored as MM-DD (no year); returns null when both boxes are empty, false when the date is impossible
+const birthday=x=>{const d=document.getElementById(x+'Day').value,m=document.getElementById(x+'Month').value;if(!d&&!m)return null;return d&&m&&new Date(2000,m-1,+d).getDate()===+d?`${m}-${d}`:false};
 const mon=d=>new Date(d+'T12:00').toLocaleString('en-GB',{month:'short'});
 const page=document.getElementById('adminEventsList')?'admin':document.getElementById('directoryGrid')?'member':'public';
 const hasStoredSession=(()=>{try{return Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k)&&(localStorage.getItem(k)||'').includes('access_token'))}catch{return false}})();
@@ -28,12 +30,13 @@ if(page==='public'){
   if(!/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[^\s/]+/i.test(link))return say('Enter your LinkedIn profile link, like linkedin.com/in/your-name.');
   if(!apply.reportValidity())return;
   if(!$('apPhoto').files[0])return say('Add a profile photo.');
+  const born=birthday('ap');if(born===false)return say('Check your birthday: choose a real day and month.');
   btn.disabled=true;btn.textContent='Sending…';say('');
   try{let photo=null;const file=$('apPhoto').files[0];
    if(file){const bmp=await createImageBitmap(file),side=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=320;
     c.getContext('2d').drawImage(bmp,(bmp.width-side)/2,(bmp.height-side)/2,side,side,0,0,320,320);photo=c.toDataURL('image/jpeg',.8)}
    const texts=apply.querySelectorAll('input[type=text]');
-   const{error}=await db.from('join_requests').insert({name:apply.querySelector('input[type=text]').value.trim(),email:apply.querySelector('[type=email]').value.trim(),mobile:apply.querySelector('[type=tel]').value.trim(),heard_from:apply.querySelector('select').value,linkedin:link,role:val('apRole'),company:val('apCompany'),bio:val('apBio'),specialism:val('apSpecialism'),area:val('apArea'),photo,referred_by:texts[texts.length-1].value.trim()||null});
+   const{error}=await db.from('join_requests').insert({name:apply.querySelector('input[type=text]').value.trim(),email:apply.querySelector('[type=email]').value.trim(),mobile:apply.querySelector('[type=tel]').value.trim(),heard_from:apply.querySelector('select').value,linkedin:link,role:val('apRole'),company:val('apCompany'),bio:val('apBio'),birthday:born,birthday_offers:!!born&&$('apOffers').checked,specialism:val('apSpecialism'),area:val('apArea'),photo,referred_by:texts[texts.length-1].value.trim()||null});
    if(error)throw new Error(error.code==='23505'?'An application with this email is already under review.':error.message);
    apply.innerHTML='<h3 class="font-display text-lg font-semibold">Application sent</h3><p class="text-sm text-slate-600">We review each one. You will get an email if you are approved.</p>'}
   catch(err){say(err.message);btn.disabled=false;btn.textContent='Submit application'}};
@@ -230,7 +233,7 @@ async function profile(){
  let photo=null;
  const headerImg=document.querySelector('header [onclick*="profileModal"] img');
  const show=src=>{$('pfPreview').src=src;if(headerImg){headerImg.src=src;headerImg.style.cssText='width:28px;height:28px;border-radius:99px;object-fit:cover'}};
- if(me?.id){$('pfName').value=me.name||'';$('pfRole').value=me.role||'';$('pfCompany').value=me.company||'';$('pfBio').value=me.bio||'';$('pfSpecialism').value=me.specialism||'';$('pfArea').value=me.area||'';$('pfLinkedin').value=me.linkedin||'';show(me.img||'assets/palm-icon.png')}
+ if(me?.id){$('pfName').value=me.name||'';$('pfRole').value=me.role||'';$('pfCompany').value=me.company||'';$('pfBio').value=me.bio||'';$('pfSpecialism').value=me.specialism||'';$('pfArea').value=me.area||'';$('pfLinkedin').value=me.linkedin||'';if(me.birthday){[$('pfMonth').value,$('pfDay').value]=me.birthday.split('-')}$('pfOffers').checked=!!me.birthday_offers;show(me.img||'assets/palm-icon.png')}
  if(me?.id&&!me.complete){$('pfStatus').textContent='Complete your profile to appear in the directory.';openModal('profileModal')}
  $('pfPhoto').onchange=async e=>{const file=e.target.files[0];if(!file)return;
   try{const bmp=await createImageBitmap(file),side=Math.min(bmp.width,bmp.height),c=document.createElement('canvas');c.width=c.height=512;
@@ -242,6 +245,7 @@ async function profile(){
   const hasPhoto=photo||(me?.img&&me.img!=='assets/palm-icon.png');
   let link=$('pfLinkedin').value.trim();if(link&&!/^https?:/i.test(link))link='https://'+link;link=link.replace(/^http:/i,'https:');
   if(need||!hasPhoto){$('pfStatus').textContent=!hasPhoto?'Add a profile photo.':'Fill in every field.';btn.disabled=false;btn.textContent='Save profile';need?.focus();return}
+  const born=birthday('pf');if(born===false){$('pfStatus').textContent='Choose a real day and month for your birthday.';btn.disabled=false;btn.textContent='Save profile';return}
   try{let url=null;
    if(photo){const{data:{user}}=await db.auth.getUser(),path=`${user.id}/${Date.now()}.jpg`,bucket=db.storage.from('avatars');
     const{data:old}=await bucket.list(user.id);
@@ -249,6 +253,7 @@ async function profile(){
     url=bucket.getPublicUrl(path).data.publicUrl;
     var stale=(old||[]).map(f=>`${user.id}/${f.name}`)}
    const{error}=await db.rpc('save_my_profile',{p_name:$('pfName').value,p_role:$('pfRole').value,p_company:$('pfCompany').value,p_bio:$('pfBio').value,p_img:url,p_specialism:$('pfSpecialism').value,p_area:$('pfArea').value,p_linkedin:link});if(error)throw error;
+   const bd=await db.rpc('save_my_birthday',{p_birthday:born,p_offers:$('pfOffers').checked});if(bd.error)throw bd.error;
    if(stale?.length)await db.storage.from('avatars').remove(stale);
    location.reload()}
   catch(err){$('pfStatus').textContent=err.message;btn.disabled=false;btn.textContent='Save profile'}};
@@ -312,9 +317,19 @@ async function admin(){
   });
   PARTNERS=pa.map(p=>({...p,claims:0}));
   ENQUIRIES=eq;
-  renderAdmins(ad);renderSummary();renderNotifications();renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
+  renderBirthdays();renderAdmins(ad);renderSummary();renderNotifications();renderApps();renderIntros();renderMembers();renderCalendar();renderEvents();renderPartners();
  };
  const save=async q=>{await run(q);await load()};
+ // next 30 days, counted in Dubai time; only people who opted in
+ const renderBirthdays=async()=>{
+  const panel=$('panel-members');if(!panel)return;
+  const list=await rows(db.rpc('admin_members'));
+  const now=new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'})+'T00:00');
+  const soon=list.filter(m=>m.birthday&&m.birthday_offers).map(m=>{const[mm,dd]=m.birthday.split('-').map(Number);let on=new Date(now.getFullYear(),mm-1,dd);if(on<now)on=new Date(now.getFullYear()+1,mm-1,dd);return{...m,on,days:Math.round((on-now)/864e5)}}).filter(m=>m.days<=30).sort((a,b)=>a.days-b.days);
+  let box=$('birthdays');if(!box){box=document.createElement('div');box.id='birthdays';box.className='admins mb-8';panel.prepend(box)}
+  box.innerHTML=`<h2 class="font-display text-lg font-semibold">Birthdays in the next 30 days</h2>`+(soon.map(m=>{const text=`Happy birthday, ${unesc(m.name).split(' ')[0]}!\n\nWarm wishes from everyone at 0% Club.`;
+   return `<div class="ev"><div class="min-w-0 flex-1"><div class="font-semibold">${m.name}</div><div class="text-sm text-slate-500">${m.days===0?'Today':m.on.toLocaleDateString('en-GB',{day:'numeric',month:'long'})}</div></div><a class="rounded-full border border-slate-200 px-4 py-2 text-sm" href="mailto:${m.email}?subject=${encodeURIComponent('Happy birthday from 0% Club')}&body=${encodeURIComponent(text)}">Email wishes</a></div>`}).join('')||'<p class="mt-2 text-sm text-slate-500">None coming up.</p>');
+ };
  const renderAdmins=list=>{
   const panel=$('panel-settings');if(!panel)return;
   const can=access.super_admin,people=list.filter(a=>a.role!=='developer'),field='h-11 w-full rounded-lg border border-slate-300 px-3';
